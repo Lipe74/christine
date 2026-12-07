@@ -90,6 +90,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 .item-badge { font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 20px; }
 .item-badge.in { background: #dcfce7; color: #166534; }
 .item-badge.out { background: #fee2e2; color: #991b1b; }
+.item-badge.hidden { background: #e2e8f0; color: #475569; }
 .item-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--color-border); background: var(--white); font-size: 14px; display: flex; align-items: center; justify-content: center; }
 .icon-btn:hover { border-color: var(--color-main); }
@@ -109,7 +110,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
   <div class="login-card">
     <img src="images/logo.png" alt="Le Sans Gluten de Christine">
     <h1>Espace admin</h1>
-    <p>Le Sans Gluten de Christine</p>
+    <p>Le Sans Gluten de Christine · Build 4</p>
     <input type="email" id="login-email" placeholder="Email" autocomplete="username">
     <input type="password" id="login-password" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Se connecter</button>
@@ -121,7 +122,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 <div class="dashboard" id="dashboard">
   <nav class="admin-nav">
     <div class="admin-nav-inner">
-      <span class="admin-title">🔧 Admin – Le Sans Gluten de Christine</span>
+      <span class="admin-title">🔧 Admin – Le Sans Gluten de Christine <small style="font-size:11px;font-weight:700;color:var(--muted);margin-left:6px;">Build 4</small></span>
       <button class="logout-btn" onclick="doLogout()">Déconnexion</button>
     </div>
   </nav>
@@ -155,9 +156,11 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
         <div class="form-group"><label>Catégorie *</label><input type="text" id="product-category" placeholder="Ex : Biscuits"></div>
         <div class="form-group"><label>Prix (€) *</label><input type="number" id="product-price" step="0.10" min="0" placeholder="5.00"></div>
       </div>
+      <div class="form-group"><label>Nombre de biscuits par paquet</label><input type="number" id="product-pieces" step="1" min="0" placeholder="Ex : 4"></div>
       <div class="form-group"><label>Description *</label><textarea id="product-description" placeholder="Description du produit"></textarea></div>
       <div class="form-group"><label>Ingrédients (optionnel)</label><textarea id="product-ingredients" placeholder="Ex : Farine de riz, beurre, sucre..."></textarea></div>
-      <div class="form-check"><input type="checkbox" id="product-stock" checked><label for="product-stock">En stock</label></div>
+      <div class="form-check"><input type="checkbox" id="product-online" checked><label for="product-online">Visible en ligne (décocher pour masquer le produit de la boutique)</label></div>
+      <div class="form-check"><input type="checkbox" id="product-stock" checked><label for="product-stock">En stock (décocher pour afficher « Rupture de stock »)</label></div>
       <div class="form-actions">
         <button class="btn-primary" onclick="saveProduct()">💾 Enregistrer</button>
         <button class="btn-secondary" onclick="closeProductForm()">Annuler</button>
@@ -216,6 +219,9 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 /* ============================================
    AUTH
    ============================================ */
+// Seules ces adresses accèdent à l'admin (la vraie protection est dans les règles Firestore/Storage)
+const ADMIN_EMAILS = ["infos@phil-mobile.be", "infos@lesansglutendechristine.be"];
+
 function doLogin() {
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
@@ -223,6 +229,7 @@ function doLogin() {
   errorBox.style.display = "none";
 
   auth.signInWithEmailAndPassword(email, password).catch(() => {
+    errorBox.textContent = "Email ou mot de passe incorrect.";
     errorBox.style.display = "block";
   });
 }
@@ -232,6 +239,13 @@ function doLogout() {
 }
 
 auth.onAuthStateChanged(user => {
+  if (user && !ADMIN_EMAILS.includes((user.email || "").toLowerCase())) {
+    auth.signOut();
+    const errorBox = document.getElementById("login-error");
+    errorBox.textContent = "Ce compte n'a pas accès à l'espace admin.";
+    errorBox.style.display = "block";
+    return;
+  }
   if (user) {
     document.getElementById("login-screen").style.display = "none";
     document.getElementById("dashboard").style.display = "block";
@@ -272,9 +286,11 @@ function openProductForm() {
   document.getElementById("product-name").value = "";
   document.getElementById("product-category").value = "";
   document.getElementById("product-price").value = "";
+  document.getElementById("product-pieces").value = "";
   document.getElementById("product-description").value = "";
   document.getElementById("product-ingredients").value = "";
   document.getElementById("product-stock").checked = true;
+  document.getElementById("product-online").checked = true;
   document.getElementById("product-img-preview").src = "images/placeholder-product.svg";
   document.getElementById("product-photo").value = "";
   productPhotoFile = null;
@@ -300,9 +316,11 @@ function editProduct(id, p) {
   document.getElementById("product-name").value = p.name || "";
   document.getElementById("product-category").value = p.category || "";
   document.getElementById("product-price").value = p.price || "";
+  document.getElementById("product-pieces").value = p.pieces || "";
   document.getElementById("product-description").value = p.description || "";
   document.getElementById("product-ingredients").value = p.ingredients || "";
   document.getElementById("product-stock").checked = !!p.stock;
+  document.getElementById("product-online").checked = p.online !== false;
   document.getElementById("product-img-preview").src = p.image || "images/placeholder-product.svg";
   document.getElementById("product-photo").value = "";
   productPhotoFile = null;
@@ -318,9 +336,11 @@ async function saveProduct() {
   const description = document.getElementById("product-description").value.trim();
   const ingredients = document.getElementById("product-ingredients").value.trim();
   const stock = document.getElementById("product-stock").checked;
+  const online = document.getElementById("product-online").checked;
+  const pieces = parseInt(document.getElementById("product-pieces").value, 10) || 0;
   const editId = document.getElementById("product-edit-id").value;
 
-  if (!name || !category || !description || isNaN(price)) {
+  if (!name || !category || !description || isNaN(price) || price < 0) {
     showToast("⚠️ Merci de remplir tous les champs obligatoires (*)");
     return;
   }
@@ -339,7 +359,7 @@ async function saveProduct() {
     }
 
     const data = {
-      name, category, price, description, ingredients, stock,
+      name, category, price, description, ingredients, stock, online, pieces,
       image: imageUrl || "images/placeholder-product.svg"
     };
 
@@ -389,17 +409,24 @@ async function loadProducts() {
       const row = document.createElement("div");
       row.className = "item-row";
       row.innerHTML = `
-        <img class="item-thumb" src="${p.image || 'images/placeholder-product.svg'}" alt="">
+        <img class="item-thumb" alt="">
         <div class="item-info">
           <div class="item-title"></div>
-          <div class="item-sub">${p.category} · ${Number(p.price).toFixed(2)} € · <span class="item-badge ${p.stock ? 'in' : 'out'}">${p.stock ? 'En stock' : 'Rupture'}</span></div>
+          <div class="item-sub"></div>
         </div>
         <div class="item-actions">
           <button class="icon-btn" data-action="edit" data-id="${doc.id}">✏️</button>
           <button class="icon-btn delete" data-action="delete" data-id="${doc.id}">🗑️</button>
         </div>
       `;
+      row.querySelector(".item-thumb").src = p.image || "images/placeholder-product.svg";
       row.querySelector(".item-title").textContent = p.name;
+      const sub = row.querySelector(".item-sub");
+      sub.textContent = `${p.category} · ${Number(p.price).toFixed(2)} €${p.pieces ? " · paquet de " + p.pieces : ""} · `;
+      const badge = document.createElement("span");
+      badge.className = "item-badge " + (p.online === false ? "hidden" : (p.stock ? "in" : "out"));
+      badge.textContent = p.online === false ? "Masqué" : (p.stock ? "En ligne · en stock" : "En ligne · rupture");
+      sub.appendChild(badge);
       row.querySelector('[data-action="edit"]').addEventListener("click", () => editProduct(doc.id, CURRENT_PRODUCTS[doc.id]));
       row.querySelector('[data-action="delete"]').addEventListener("click", () => deleteProduct(doc.id, CURRENT_PRODUCTS[doc.id].name));
       list.appendChild(row);
@@ -410,7 +437,7 @@ async function loadProducts() {
 }
 
 async function importFromJson() {
-  if (!confirm("Importer les produits de products.json vers Firestore ?\n\nÀ utiliser une seule fois. Les produits déjà présents dans Firestore avec le même ID seront écrasés.")) return;
+  if (!confirm("Importer les produits de products.json vers Firestore ?\n\nÀ utiliser une seule fois, sur une liste vide. Les produits déjà présents avec le même ID (1 à 6) seront ÉCRASÉS, donc vos modifications faites ici seraient perdues.")) return;
   const btn = document.getElementById("import-btn");
   btn.disabled = true;
   btn.textContent = "Import en cours…";
@@ -427,6 +454,8 @@ async function importFromJson() {
         ingredients: p.ingredients || "",
         price: p.price,
         stock: p.stock,
+        online: p.online !== false,
+        pieces: p.pieces || 0,
         image: p.image,
         ordre: p.id
       });

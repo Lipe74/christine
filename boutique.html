@@ -68,6 +68,8 @@ nav { position: sticky; top: 0; z-index: 999; background: var(--white); border-b
 .product-name { font-size: 16px; font-weight: 800; color: var(--dark); line-height: 1.3; }
 .product-desc { font-size: 12px; color: var(--muted); line-height: 1.6; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .product-desc.expanded { -webkit-line-clamp: unset; }
+.product-desc { white-space: pre-line; }
+.product-pieces { font-size: 12px; font-weight: 800; color: var(--color-dark); background: var(--color-light); border-radius: 20px; padding: 4px 10px; align-self: flex-start; }
 .read-more-btn { background: none; border: none; color: var(--color-main); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; text-align: left; margin-top: -4px; }
 .product-ingredients { font-size: 10.5px; color: var(--muted); line-height: 1.5; background: var(--color-light); padding: 6px 8px; border-radius: 8px; }
 .product-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
@@ -201,33 +203,87 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
 </div>
 
 <footer>
-  <div class="footer-copy">© 2026 Le Sans Gluten de Christine · Tous droits réservés</div>
+  <div class="footer-copy">© 2026 Le Sans Gluten de Christine · Tous droits réservés · Build 4</div>
 </footer>
 
 <script src="js/cart.js"></script>
 <script>
+// Catalogue : Firestore (même source que l'admin). Si vide ou injoignable : data/products.json
+const FIRESTORE_URL = "https://firestore.googleapis.com/v1/projects/phil-mobile/databases/(default)/documents/christine/produits/items";
 let ALL_PRODUCTS = [];
 let ACTIVE_CATEGORY = "Tous";
 
-async function loadProducts() {
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function fsValue(v) {
+  if (!v) return undefined;
+  if ("stringValue" in v) return v.stringValue;
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("booleanValue" in v) return v.booleanValue;
+  return undefined;
+}
+
+async function fetchFirestoreProducts() {
+  const list = [];
+  let pageToken = "";
+  for (let page = 0; page < 5; page++) {
+    const res = await fetch(FIRESTORE_URL + "?pageSize=300" + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : ""));
+    if (!res.ok) throw new Error("Firestore " + res.status);
+    const data = await res.json();
+    (data.documents || []).forEach(doc => {
+      const f = doc.fields || {};
+      list.push({
+        id: doc.name.split("/").pop(),
+        name: fsValue(f.name) || "",
+        category: fsValue(f.category) || "Autres",
+        description: fsValue(f.description) || "",
+        ingredients: fsValue(f.ingredients) || "",
+        price: Number(fsValue(f.price)),
+        stock: !!fsValue(f.stock),
+        online: fsValue(f.online) !== false,
+        pieces: Number(fsValue(f.pieces)) || 0,
+        image: fsValue(f.image) || "images/placeholder-product.svg",
+        ordre: Number(fsValue(f.ordre)) || 0
+      });
+    });
+    pageToken = data.nextPageToken || "";
+    if (!pageToken) break;
+  }
+  return list.sort((a, b) => a.ordre - b.ordre);
+}
+
+async function fetchJsonProducts() {
   const res = await fetch("data/products.json");
-  ALL_PRODUCTS = await res.json();
+  const list = await res.json();
+  return list.map(p => ({ ...p, id: String(p.id), online: p.online !== false, pieces: Number(p.pieces) || 0 }));
+}
+
+async function loadProducts() {
+  let list = [];
+  try { list = await fetchFirestoreProducts(); } catch (e) { list = []; }
+  if (list.length === 0) {
+    try { list = await fetchJsonProducts(); } catch (e) { list = []; }
+  }
+  // Seuls les produits « visibles en ligne » et avec un prix valide sont affichés
+  ALL_PRODUCTS = list.filter(p => p.online && Number.isFinite(p.price) && p.name);
+  if (ALL_PRODUCTS.length === 0) {
+    document.getElementById("shop-grid").innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0;">Les produits sont momentanément indisponibles. Merci de réessayer dans quelques instants.</p>';
+    return;
+  }
   renderFilters();
   renderProducts();
+  syncCartWithCatalog(ALL_PRODUCTS);
 }
 
 function renderFilters() {
   const categories = ["Tous", ...new Set(ALL_PRODUCTS.map(p => p.category))];
   const container = document.getElementById("filters");
   container.innerHTML = categories.map(cat =>
-    `<button class="filter-pill ${cat === ACTIVE_CATEGORY ? 'active' : ''}" onclick="setCategory('${cat}')">${cat}</button>`
+    `<button class="filter-pill ${cat === ACTIVE_CATEGORY ? 'active' : ''}" data-cat="${esc(cat)}">${esc(cat)}</button>`
   ).join("");
-}
-
-function setCategory(cat) {
-  ACTIVE_CATEGORY = cat;
-  renderFilters();
-  renderProducts();
 }
 
 function renderProducts() {
@@ -236,18 +292,19 @@ function renderProducts() {
 
   grid.innerHTML = list.map(p => `
     <div class="product-card">
-      <img class="product-img" src="${p.image}" alt="${p.name}" onerror="this.src='images/placeholder-product.svg'">
+      <img class="product-img" src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='images/placeholder-product.svg'">
       <div class="product-body">
-        <span class="product-cat">${p.category}</span>
-        <div class="product-name">${p.name}</div>
-        <p class="product-desc" id="desc-${p.id}">${p.description}</p>
-        <button class="read-more-btn" onclick="toggleDesc(${p.id})" id="toggle-${p.id}">Lire la suite</button>
-        ${p.ingredients ? `<p class="product-ingredients"><strong>Ingrédients :</strong> ${p.ingredients}</p>` : ''}
+        <span class="product-cat">${esc(p.category)}</span>
+        <div class="product-name">${esc(p.name)}</div>
+        ${p.pieces ? `<div class="product-pieces">📦 Paquet de ${p.pieces} biscuits</div>` : ''}
+        <p class="product-desc" id="desc-${esc(p.id)}">${esc(p.description)}</p>
+        <button class="read-more-btn" data-toggle="${esc(p.id)}" id="toggle-${esc(p.id)}">Lire la suite</button>
+        ${p.ingredients ? `<p class="product-ingredients"><strong>Ingrédients :</strong> ${esc(p.ingredients)}</p>` : ''}
         <div class="product-footer">
           <span class="product-price">${p.price.toFixed(2)} €</span>
           <span class="stock-badge ${p.stock ? 'in' : 'out'}">${p.stock ? 'En stock' : 'Rupture de stock'}</span>
         </div>
-        <button class="btn-add" ${p.stock ? '' : 'disabled'} onclick="addToCartById(${p.id})">
+        <button class="btn-add" data-add="${esc(p.id)}" ${p.stock ? '' : 'disabled'}>
           ${p.stock ? '🛒 Ajouter au panier' : 'Indisponible'}
         </button>
       </div>
@@ -255,17 +312,28 @@ function renderProducts() {
   `).join("");
 }
 
-function toggleDesc(id) {
-  const desc = document.getElementById(`desc-${id}`);
-  const btn = document.getElementById(`toggle-${id}`);
-  desc.classList.toggle('expanded');
-  btn.textContent = desc.classList.contains('expanded') ? 'Voir moins' : 'Lire la suite';
-}
-
-function addToCartById(id) {
-  const product = ALL_PRODUCTS.find(p => p.id === id);
-  if (product) addToCart(product);
-}
+// Un seul écouteur pour les filtres, « Lire la suite » et « Ajouter au panier » (ids uniquement)
+document.addEventListener("click", e => {
+  const pill = e.target.closest("[data-cat]");
+  if (pill) {
+    ACTIVE_CATEGORY = pill.dataset.cat;
+    renderFilters();
+    renderProducts();
+    return;
+  }
+  const toggle = e.target.closest("[data-toggle]");
+  if (toggle) {
+    const desc = document.getElementById("desc-" + toggle.dataset.toggle);
+    desc.classList.toggle("expanded");
+    toggle.textContent = desc.classList.contains("expanded") ? "Voir moins" : "Lire la suite";
+    return;
+  }
+  const add = e.target.closest("[data-add]");
+  if (add) {
+    const product = ALL_PRODUCTS.find(p => String(p.id) === add.dataset.add);
+    if (product && product.stock) addToCart(product);
+  }
+});
 
 loadProducts();
 </script>

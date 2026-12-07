@@ -36,13 +36,14 @@ function saveCart(cart) {
   updateCartBadge();
 }
 
+// Les identifiants produits sont des textes (ids Firestore) : toujours comparés en String
 function addToCart(product) {
   const cart = getCart();
-  const existing = cart.find(item => item.id === product.id);
+  const existing = cart.find(item => String(item.id) === String(product.id));
   if (existing) {
     existing.qty += 1;
   } else {
-    cart.push({ id: product.id, name: product.name, price: product.price, image: product.image, qty: 1 });
+    cart.push({ id: String(product.id), name: product.name, price: product.price, image: product.image, qty: 1 });
   }
   saveCart(cart);
   renderCart();
@@ -50,14 +51,28 @@ function addToCart(product) {
 }
 
 function removeFromCart(id) {
-  let cart = getCart().filter(item => item.id !== id);
+  let cart = getCart().filter(item => String(item.id) !== String(id));
   saveCart(cart);
+  renderCart();
+}
+
+// Aligne le panier sur le catalogue actuel (prix, nom, photo) et retire les produits
+// supprimés, masqués ou en rupture, pour éviter un refus au moment du paiement.
+function syncCartWithCatalog(products) {
+  const cart = getCart();
+  if (cart.length === 0) return;
+  const synced = [];
+  cart.forEach(item => {
+    const p = products.find(x => String(x.id) === String(item.id));
+    if (p && p.stock) synced.push({ id: String(p.id), name: p.name, price: p.price, image: p.image, qty: item.qty });
+  });
+  saveCart(synced);
   renderCart();
 }
 
 function changeQty(id, delta) {
   const cart = getCart();
-  const item = cart.find(i => i.id === id);
+  const item = cart.find(i => String(i.id) === String(id));
   if (!item) return;
   item.qty += delta;
   if (item.qty <= 0) {
@@ -163,19 +178,30 @@ function renderCart() {
   cart.forEach(item => {
     const row = document.createElement("div");
     row.className = "cart-row";
+    // Texte et ids injectés sans innerHTML ni onclick (évite les bugs d'apostrophes)
     row.innerHTML = `
-      <img src="${item.image}" alt="${item.name}" class="cart-row-img">
+      <img class="cart-row-img" alt="">
       <div class="cart-row-info">
-        <div class="cart-row-name">${item.name}</div>
-        <div class="cart-row-price">${item.price.toFixed(2)} €</div>
+        <div class="cart-row-name"></div>
+        <div class="cart-row-price"></div>
         <div class="cart-row-qty">
-          <button onclick="changeQty(${item.id}, -1)" aria-label="Diminuer">−</button>
-          <span>${item.qty}</span>
-          <button onclick="changeQty(${item.id}, 1)" aria-label="Augmenter">+</button>
+          <button type="button" data-act="minus" aria-label="Diminuer">−</button>
+          <span></span>
+          <button type="button" data-act="plus" aria-label="Augmenter">+</button>
         </div>
       </div>
-      <button class="cart-row-remove" onclick="removeFromCart(${item.id})" aria-label="Supprimer">✕</button>
+      <button type="button" class="cart-row-remove" data-act="remove" aria-label="Supprimer">✕</button>
     `;
+    const img = row.querySelector(".cart-row-img");
+    img.src = item.image;
+    img.alt = item.name;
+    img.onerror = function () { this.onerror = null; this.src = "images/placeholder-product.svg"; };
+    row.querySelector(".cart-row-name").textContent = item.name;
+    row.querySelector(".cart-row-price").textContent = item.price.toFixed(2) + " €";
+    row.querySelector(".cart-row-qty span").textContent = item.qty;
+    row.querySelector('[data-act="minus"]').addEventListener("click", () => changeQty(item.id, -1));
+    row.querySelector('[data-act="plus"]').addEventListener("click", () => changeQty(item.id, 1));
+    row.querySelector('[data-act="remove"]').addEventListener("click", () => removeFromCart(item.id));
     list.appendChild(row);
   });
 
@@ -314,7 +340,7 @@ async function goToCheckout() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        items: cart.map(i => ({ id: i.id, qty: i.qty })),
+        items: cart.map(i => ({ id: String(i.id), qty: i.qty })),
         delivery: mode,
         address,
         returnUrl
