@@ -1,17 +1,27 @@
 /* ============================================
    PANIER – Le Sans Gluten de Christine
    - Stockage localStorage
-   - Frais de port Mondial Relay (Belgique + France) :
-     4,90 € sous 30 €, gratuit dès 30 €
+   - Livraison Mondial Relay (Belgique + France), dégressive :
+       < 10 € : 4,90 € | 10 à < 20 € : 3,90 € | 20 à < 30 € : 2,90 € | dès 30 € : gratuite
+   - Retrait chez Christine : gratuit
+   - 1 paquet mystère offert par tranche de 10 paquets achetés
    ============================================ */
 
-const SHIPPING_THRESHOLD = 30;
-const SHIPPING_COST = 4.9;
+// Paliers de livraison (montant des produits à partir duquel le tarif s'applique)
+const SHIPPING_TIERS = [
+  { min: 0, cost: 4.9 },
+  { min: 10, cost: 3.9 },
+  { min: 20, cost: 2.9 },
+  { min: 30, cost: 0 }
+];
+const GIFT_EVERY = 10; // 1 paquet mystère offert par tranche de 10 paquets
 
-// URL du Worker Cloudflare (paiement Mollie).
-// À remplacer après le déploiement, ex : https://christine-mollie.xxx.workers.dev
+// URL du Worker Cloudflare (paiement Mollie)
 const CHECKOUT_API = "https://christine-mollie.formaphil.workers.dev";
+
 const CART_KEY = "lsgc_cart";
+const ADDRESS_KEY = "lsgc_address";
+const DELIVERY_KEY = "lsgc_delivery";
 
 function getCart() {
   try {
@@ -66,8 +76,36 @@ function cartCount(cart) {
   return cart.reduce((sum, item) => sum + item.qty, 0);
 }
 
-function shippingCost(subtotal) {
-  return subtotal >= SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+function giftCount(cart) {
+  return Math.floor(cartCount(cart) / GIFT_EVERY);
+}
+
+function getDeliveryMode() {
+  try {
+    return localStorage.getItem(DELIVERY_KEY) === "pickup" ? "pickup" : "ship";
+  } catch (e) {
+    return "ship";
+  }
+}
+
+function setDeliveryMode(mode) {
+  try { localStorage.setItem(DELIVERY_KEY, mode === "pickup" ? "pickup" : "ship"); } catch (e) {}
+  renderCart();
+}
+
+// Tarif de livraison selon le montant des produits et le mode (livraison / retrait)
+function shippingCost(subtotal, mode) {
+  if (mode === "pickup") return 0;
+  const s = Math.round(subtotal * 100) / 100;
+  let cost = SHIPPING_TIERS[0].cost;
+  SHIPPING_TIERS.forEach(t => { if (s >= t.min) cost = t.cost; });
+  return cost;
+}
+
+// Prochain palier de livraison moins cher (null si déjà gratuit)
+function nextShippingTier(subtotal) {
+  const s = Math.round(subtotal * 100) / 100;
+  return SHIPPING_TIERS.find(t => t.min > s) || null;
 }
 
 function updateCartBadge() {
@@ -78,6 +116,20 @@ function updateCartBadge() {
   badge.style.display = count > 0 ? "flex" : "none";
 }
 
+function fmt(n) {
+  return n.toFixed(2).replace(".", ",") + " €";
+}
+
+function applyDeliveryUI(mode) {
+  const shipFields = document.getElementById("ship-fields");
+  const pickupNote = document.getElementById("pickup-note");
+  if (shipFields) shipFields.style.display = mode === "pickup" ? "none" : "block";
+  if (pickupNote) pickupNote.style.display = mode === "pickup" ? "block" : "none";
+  document.querySelectorAll('input[name="delivery"]').forEach(r => { r.checked = (r.value === mode); });
+  const title = document.getElementById("address-title");
+  if (title) title.textContent = mode === "pickup" ? "🏪 Vos coordonnées" : "📦 Adresse de livraison";
+}
+
 function renderCart() {
   const list = document.getElementById("cart-items");
   const emptyMsg = document.getElementById("cart-empty");
@@ -86,12 +138,18 @@ function renderCart() {
   if (!list) return;
 
   const cart = getCart();
+  const mode = getDeliveryMode();
   list.innerHTML = "";
+
+  const shipNotice = document.getElementById("cart-shipping-notice");
+  const giftNotice = document.getElementById("cart-gift-notice");
 
   if (cart.length === 0) {
     if (emptyMsg) emptyMsg.style.display = "block";
     if (summary) summary.style.display = "none";
     if (addressForm) addressForm.style.display = "none";
+    if (shipNotice) shipNotice.style.display = "none";
+    if (giftNotice) giftNotice.style.display = "none";
     return;
   }
   if (emptyMsg) emptyMsg.style.display = "none";
@@ -100,6 +158,7 @@ function renderCart() {
     addressForm.style.display = "block";
     loadAddressForm();
   }
+  applyDeliveryUI(mode);
 
   cart.forEach(item => {
     const row = document.createElement("div");
@@ -120,24 +179,55 @@ function renderCart() {
     list.appendChild(row);
   });
 
+  // Paquet(s) mystère offert(s)
+  const gifts = giftCount(cart);
+  if (gifts > 0) {
+    const row = document.createElement("div");
+    row.className = "cart-row gift-row";
+    row.innerHTML = `
+      <div class="cart-row-img gift-img">🎁</div>
+      <div class="cart-row-info">
+        <div class="cart-row-name">Paquet mystère offert${gifts > 1 ? " × " + gifts : ""}</div>
+        <div class="cart-row-price">0,00 €</div>
+      </div>
+    `;
+    list.appendChild(row);
+  }
+
   const subtotal = cartSubtotal(cart);
-  const shipping = shippingCost(subtotal);
+  const shipping = shippingCost(subtotal, mode);
   const total = subtotal + shipping;
 
   document.getElementById("cart-subtotal").textContent = subtotal.toFixed(2) + " €";
-  document.getElementById("cart-shipping").textContent = shipping === 0 ? "Gratuite" : shipping.toFixed(2) + " €";
+  document.getElementById("cart-shipping").textContent =
+    mode === "pickup" ? "Retrait gratuit" : (shipping === 0 ? "Gratuite" : shipping.toFixed(2) + " €");
   document.getElementById("cart-total").textContent = total.toFixed(2) + " €";
 
-  const remaining = SHIPPING_THRESHOLD - subtotal;
-  const notice = document.getElementById("cart-shipping-notice");
-  if (notice) {
-    if (remaining > 0) {
-      notice.textContent = `Plus que ${remaining.toFixed(2)} € d'achat pour la livraison gratuite !`;
-      notice.style.display = "block";
+  // Message livraison
+  if (shipNotice) {
+    if (mode === "pickup") {
+      shipNotice.textContent = "🏪 Retrait gratuit : nous vous contacterons pour les horaires de retrait.";
     } else {
-      notice.textContent = "🎉 Livraison gratuite débloquée !";
-      notice.style.display = "block";
+      const next = nextShippingTier(subtotal);
+      if (!next) {
+        shipNotice.textContent = "🎉 Livraison gratuite débloquée !";
+      } else {
+        const remaining = (Math.round((next.min - subtotal) * 100) / 100).toFixed(2);
+        shipNotice.textContent = next.cost === 0
+          ? `Plus que ${remaining} € d'achat pour la livraison gratuite !`
+          : `Plus que ${remaining} € d'achat pour une livraison à ${next.cost.toFixed(2)} €`;
+      }
     }
+    shipNotice.style.display = "block";
+  }
+
+  // Message paquet mystère
+  if (giftNotice) {
+    const left = GIFT_EVERY - (cartCount(cart) % GIFT_EVERY);
+    giftNotice.textContent = gifts > 0 && left === GIFT_EVERY
+      ? "🎁 Paquet mystère offert !"
+      : `🎁 Plus que ${left} paquet${left > 1 ? "s" : ""} pour recevoir un paquet mystère offert`;
+    giftNotice.style.display = "block";
   }
 }
 
@@ -154,8 +244,6 @@ function closeCart() {
   if (drawer) drawer.classList.remove("open");
   if (overlay) overlay.classList.remove("open");
 }
-
-const ADDRESS_KEY = "lsgc_address";
 
 function getAddress() {
   try {
@@ -192,20 +280,23 @@ function readAddressForm() {
   };
 }
 
-function isAddressComplete(addr) {
-  return addr.name && addr.email && addr.street && addr.postal && addr.city && addr.country;
+// Retrait : nom + email suffisent. Livraison : adresse complète.
+function isAddressComplete(addr, mode) {
+  if (!addr.name || !addr.email) return false;
+  if (mode === "pickup") return true;
+  return !!(addr.street && addr.postal && addr.city && addr.country);
 }
-
 
 async function goToCheckout() {
   const cart = getCart();
   if (cart.length === 0) return;
 
+  const mode = getDeliveryMode();
   const address = readAddressForm();
   const errorBox = document.getElementById("address-error");
   const btn = document.querySelector(".btn-checkout");
 
-  if (!isAddressComplete(address)) {
+  if (!isAddressComplete(address, mode)) {
     if (errorBox) { errorBox.textContent = "Merci de remplir tous les champs."; errorBox.style.display = "block"; }
     document.getElementById("address-form").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
@@ -213,29 +304,29 @@ async function goToCheckout() {
   if (errorBox) errorBox.style.display = "none";
   saveAddressToStorage(address);
 
-  if (CHECKOUT_API.includes("REMPLACER")) {
-    if (errorBox) { errorBox.textContent = "Paiement bientôt disponible. Merci de réessayer plus tard."; errorBox.style.display = "block"; }
-    return;
-  }
-
   const originalLabel = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "Redirection vers le paiement…"; }
 
   try {
-    // Seuls les id et quantités sont envoyés : les prix sont recalculés côté serveur.
+    // Seuls les id, quantités et le mode sont envoyés : les prix sont recalculés côté serveur.
     const returnUrl = new URL("merci.html", window.location.href).href;
     const res = await fetch(CHECKOUT_API + "/create-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         items: cart.map(i => ({ id: i.id, qty: i.qty })),
+        delivery: mode,
         address,
         returnUrl
       })
     });
     const data = await res.json();
     if (!res.ok || !data.checkoutUrl) throw new Error(data.error || "Erreur de paiement");
-    try { localStorage.setItem("lsgc_payment", JSON.stringify({ id: data.paymentId, apiUrl: CHECKOUT_API })); } catch (e) {}
+    try {
+      localStorage.setItem("lsgc_payment", JSON.stringify({
+        id: data.paymentId, apiUrl: CHECKOUT_API, delivery: mode, gifts: giftCount(cart)
+      }));
+    } catch (e) {}
     window.location.href = data.checkoutUrl;
   } catch (e) {
     if (errorBox) { errorBox.textContent = "Le paiement n'a pas pu démarrer : " + e.message; errorBox.style.display = "block"; }

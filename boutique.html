@@ -111,6 +111,15 @@ nav { position: sticky; top: 0; z-index: 999; background: var(--white); border-b
 .address-form input:focus, .address-form select:focus { border-color: var(--color-main); background: white; }
 .address-error { display: none; font-size: 12px; color: #991b1b; background: #fee2e2; padding: 8px 10px; border-radius: 8px; margin-top: 6px; }
 
+.gift-row { background: var(--color-light); border-radius: 10px; padding: 8px; margin-top: 6px; border-bottom: none; }
+.gift-img { display: flex; align-items: center; justify-content: center; font-size: 28px; }
+#cart-gift-notice { display: none; font-size: 12px; background: #fff7ed; color: var(--color-dark); padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; font-weight: 700; text-align: center; border: 1px dashed var(--color-main); }
+.delivery-choice { display: grid; gap: 6px; margin-bottom: 12px; }
+.delivery-opt { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; border: 1.5px solid var(--color-border); border-radius: 10px; padding: 9px 10px; cursor: pointer; background: var(--bg); }
+.delivery-opt:has(input:checked) { border-color: var(--color-main); background: var(--color-light); }
+.delivery-opt input { accent-color: var(--color-main); }
+.pickup-note { display: none; font-size: 12px; background: var(--color-light); color: var(--color-dark); padding: 10px 12px; border-radius: 10px; font-weight: 700; margin-bottom: 8px; }
+
 /* FOOTER */
 footer { background: var(--color-light); border-top: 2px solid var(--color-border); padding: 32px 20px; text-align: center; }
 .footer-copy { font-size: 12px; color: var(--muted); }
@@ -139,7 +148,7 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
 <!-- HEADER -->
 <div class="shop-header">
   <h1>Notre boutique</h1>
-  <p>Cookies, sablés et biscuits sans gluten, préparés avec soin. Livraison en Belgique et en France, gratuite dès 30 € d'achat.</p>
+  <p>Cookies, sablés et biscuits sans gluten, préparés avec soin. Livraison en Belgique et en France, dégressive et gratuite dès 30 € d'achat. Retrait gratuit possible. Un paquet mystère offert dès 10 paquets 🎁</p>
 </div>
 
 <!-- FILTERS -->
@@ -157,22 +166,30 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
   </div>
   <div class="cart-body">
     <div id="cart-shipping-notice"></div>
+    <div id="cart-gift-notice"></div>
     <div id="cart-empty">Votre panier est vide.</div>
     <div id="cart-items"></div>
   </div>
   <div class="address-form" id="address-form" style="display:none;">
-    <h3>📦 Adresse de livraison</h3>
+    <div class="delivery-choice">
+      <label class="delivery-opt"><input type="radio" name="delivery" value="ship" checked onchange="setDeliveryMode('ship')"><span>📦 Livraison Mondial Relay (Belgique / France)</span></label>
+      <label class="delivery-opt"><input type="radio" name="delivery" value="pickup" onchange="setDeliveryMode('pickup')"><span>🏪 Retrait chez Christine <b>(gratuit)</b></span></label>
+    </div>
+    <h3 id="address-title">📦 Adresse de livraison</h3>
     <input type="text" id="addr-name" placeholder="Nom et prénom" required>
     <input type="email" id="addr-email" placeholder="Email" required>
-    <input type="text" id="addr-street" placeholder="Rue et numéro" required>
-    <div class="form-row-2">
-      <input type="text" id="addr-postal" placeholder="Code postal" required>
-      <input type="text" id="addr-city" placeholder="Ville" required>
+    <div id="ship-fields">
+      <input type="text" id="addr-street" placeholder="Rue et numéro" required>
+      <div class="form-row-2">
+        <input type="text" id="addr-postal" placeholder="Code postal" required>
+        <input type="text" id="addr-city" placeholder="Ville" required>
+      </div>
+      <select id="addr-country">
+        <option value="Belgique">Belgique</option>
+        <option value="France">France</option>
+      </select>
     </div>
-    <select id="addr-country">
-      <option value="Belgique">Belgique</option>
-      <option value="France">France</option>
-    </select>
+    <div class="pickup-note" id="pickup-note">🏪 Nous vous contacterons pour les horaires de retrait.</div>
     <div class="address-error" id="address-error">Merci de remplir tous les champs.</div>
   </div>
   <div class="cart-summary" id="cart-summary" style="display:none;">

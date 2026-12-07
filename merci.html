@@ -75,7 +75,11 @@ footer { background:var(--color-light); border-top:2px solid var(--color-border)
       const data = await res.json();
       if (data.status === "paid") {
         try { localStorage.removeItem("lsgc_cart"); localStorage.removeItem("lsgc_payment"); } catch (e) {}
-        show("✅", "Merci pour votre commande !", "Votre paiement est confirmé. Christine prépare votre colis, il sera expédié via Mondial Relay.");
+        let msg = pay.delivery === "pickup"
+          ? "Votre paiement est confirmé. Nous vous contacterons pour les horaires de retrait."
+          : "Votre paiement est confirmé. Christine prépare votre colis, il sera expédié via Mondial Relay.";
+        if (pay.gifts > 0) msg += " 🎁 Un paquet mystère offert est inclus dans votre commande !";
+        show("✅", "Merci pour votre commande !", msg);
         return;
       }
       if (["failed", "canceled", "expired"].includes(data.status)) {
