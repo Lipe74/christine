@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merci pour votre commande – Le Sans Gluten de Christine</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#d97a3f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="images/logo.png">
+<style>
+:root { --color-main:#d97a3f; --color-dark:#a85423; --color-light:#fbf0e6; --color-border:#f0d5bc; --dark:#0f172a; --muted:#64748b; --bg:#f8fafc; --radius:16px; }
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Nunito',sans-serif; background:var(--bg); color:var(--dark); min-height:100vh; display:flex; flex-direction:column; }
+nav { background:#fff; border-bottom:3px solid var(--color-main); }
+.nav-inner { max-width:1100px; margin:0 auto; padding:12px 20px; }
+.nav-logo { display:flex; align-items:center; gap:10px; text-decoration:none; }
+.nav-logo img { width:42px; height:42px; border-radius:50%; object-fit:cover; }
+.nav-logo span { font-size:18px; font-weight:900; color:var(--color-main); }
+main { flex:1; display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+.card { background:#fff; border:1.5px solid var(--color-border); border-radius:var(--radius); box-shadow:0 4px 24px rgba(0,0,0,0.08); padding:36px 28px; max-width:480px; text-align:center; }
+.card .icon { font-size:48px; margin-bottom:12px; }
+.card h1 { font-size:24px; font-weight:900; margin-bottom:10px; }
+.card p { font-size:14px; color:var(--muted); line-height:1.6; margin-bottom:8px; }
+.ref { font-weight:800; color:var(--color-dark); }
+.btn { display:inline-block; margin-top:16px; padding:12px 22px; background:var(--color-main); color:#fff; border-radius:12px; text-decoration:none; font-weight:800; font-size:14px; }
+.btn:hover { background:var(--color-dark); }
+footer { background:var(--color-light); border-top:2px solid var(--color-border); padding:20px; text-align:center; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<nav><div class="nav-inner">
+  <a href="index.html" class="nav-logo"><img src="images/logo.png" alt="Le Sans Gluten de Christine"><span>Le Sans Gluten de Christine</span></a>
+</div></nav>
+
+<main>
+  <div class="card" id="card">
+    <div class="icon" id="icon">⏳</div>
+    <h1 id="title">Vérification du paiement…</h1>
+    <p id="text">Merci de patienter quelques secondes.</p>
+    <p id="ref"></p>
+    <a class="btn" id="btn" href="boutique.html" style="display:none;">Retour à la boutique</a>
+  </div>
+</main>
+
+<footer>© 2026 Le Sans Gluten de Christine · Tous droits réservés</footer>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const ref = new URLSearchParams(location.search).get("ref");
+  if (ref && /^[A-Za-z0-9-]+$/.test(ref)) $("ref").innerHTML = 'Référence : <span class="ref">' + ref + '</span>';
+
+  function show(icon, title, text) {
+    $("icon").textContent = icon;
+    $("title").textContent = title;
+    $("text").textContent = text;
+    $("btn").style.display = "inline-block";
+  }
+
+  let pay = null;
+  try { pay = JSON.parse(localStorage.getItem("lsgc_payment")); } catch (e) {}
+  if (!pay || !pay.id || !pay.apiUrl) {
+    show("🍪", "Merci !", "Si votre paiement a abouti, vous recevrez une confirmation de Mollie par e-mail.");
+    return;
+  }
+
+  let tries = 0;
+  async function check() {
+    tries++;
+    try {
+      const res = await fetch(pay.apiUrl + "/status?id=" + encodeURIComponent(pay.id));
+      const data = await res.json();
+      if (data.status === "paid") {
+        try { localStorage.removeItem("lsgc_cart"); localStorage.removeItem("lsgc_payment"); } catch (e) {}
+        show("✅", "Merci pour votre commande !", "Votre paiement est confirmé. Christine prépare votre colis, il sera expédié via Mondial Relay.");
+        return;
+      }
+      if (["failed", "canceled", "expired"].includes(data.status)) {
+        show("⚠️", "Paiement non abouti", "Aucun montant n'a été débité. Votre panier est conservé, vous pouvez réessayer.");
+        return;
+      }
+    } catch (e) {}
+    if (tries < 8) setTimeout(check, 2000);
+    else show("🍪", "Merci !", "Votre paiement est en cours de traitement. Vous recevrez une confirmation par e-mail.");
+  }
+  check();
+})();
+</script>
+</body>
+</html>

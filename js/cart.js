@@ -1,11 +1,16 @@
 /* ============================================
    PANIER – Le Sans Gluten de Christine
    - Stockage localStorage
-   - Frais de port : 5€ sous 60€, gratuit dès 60€
+   - Frais de port Mondial Relay (Belgique + France) :
+     4,90 € sous 30 €, gratuit dès 30 €
    ============================================ */
 
-const SHIPPING_THRESHOLD = 60;
-const SHIPPING_COST = 5;
+const SHIPPING_THRESHOLD = 30;
+const SHIPPING_COST = 4.9;
+
+// URL du Worker Cloudflare (paiement Mollie).
+// À remplacer après le déploiement, ex : https://christine-mollie.xxx.workers.dev
+const CHECKOUT_API = "https://REMPLACER-PAR-URL-DU-WORKER";
 const CART_KEY = "lsgc_cart";
 
 function getCart() {
@@ -105,12 +110,12 @@ function renderCart() {
         <div class="cart-row-name">${item.name}</div>
         <div class="cart-row-price">${item.price.toFixed(2)} €</div>
         <div class="cart-row-qty">
-          <button onclick="changeQty('${item.id}', -1)" aria-label="Diminuer">−</button>
+          <button onclick="changeQty(${item.id}, -1)" aria-label="Diminuer">−</button>
           <span>${item.qty}</span>
-          <button onclick="changeQty('${item.id}', 1)" aria-label="Augmenter">+</button>
+          <button onclick="changeQty(${item.id}, 1)" aria-label="Augmenter">+</button>
         </div>
       </div>
-      <button class="cart-row-remove" onclick="removeFromCart('${item.id}')" aria-label="Supprimer">✕</button>
+      <button class="cart-row-remove" onclick="removeFromCart(${item.id})" aria-label="Supprimer">✕</button>
     `;
     list.appendChild(row);
   });
@@ -192,32 +197,50 @@ function isAddressComplete(addr) {
 }
 
 
-function goToCheckout() {
+async function goToCheckout() {
   const cart = getCart();
   if (cart.length === 0) return;
 
   const address = readAddressForm();
   const errorBox = document.getElementById("address-error");
+  const btn = document.querySelector(".btn-checkout");
 
   if (!isAddressComplete(address)) {
-    if (errorBox) errorBox.style.display = "block";
+    if (errorBox) { errorBox.textContent = "Merci de remplir tous les champs."; errorBox.style.display = "block"; }
     document.getElementById("address-form").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
   if (errorBox) errorBox.style.display = "none";
   saveAddressToStorage(address);
 
-  // ⚠️ Intégration Mollie à venir : nécessite une fonction serverless
-  // pour créer la session de paiement de façon sécurisée (clé API secrète
-  // côté serveur, jamais exposée côté client).
-  const subtotal = cartSubtotal(cart);
-  const total = subtotal + shippingCost(subtotal);
-  alert(
-    "Commande prête (paiement Mollie à venir) :\n\n" +
-    cartCount(cart) + " article(s) — Total : " + total.toFixed(2) + " €\n\n" +
-    "Livraison à :\n" + address.name + "\n" + address.street + "\n" +
-    address.postal + " " + address.city + ", " + address.country
-  );
+  if (CHECKOUT_API.includes("REMPLACER")) {
+    if (errorBox) { errorBox.textContent = "Paiement bientôt disponible. Merci de réessayer plus tard."; errorBox.style.display = "block"; }
+    return;
+  }
+
+  const originalLabel = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Redirection vers le paiement…"; }
+
+  try {
+    // Seuls les id et quantités sont envoyés : les prix sont recalculés côté serveur.
+    const returnUrl = new URL("merci.html", window.location.href).href;
+    const res = await fetch(CHECKOUT_API + "/create-payment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: cart.map(i => ({ id: i.id, qty: i.qty })),
+        address,
+        returnUrl
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.checkoutUrl) throw new Error(data.error || "Erreur de paiement");
+    try { localStorage.setItem("lsgc_payment", JSON.stringify({ id: data.paymentId, apiUrl: CHECKOUT_API })); } catch (e) {}
+    window.location.href = data.checkoutUrl;
+  } catch (e) {
+    if (errorBox) { errorBox.textContent = "Le paiement n'a pas pu démarrer : " + e.message; errorBox.style.display = "block"; }
+    if (btn) { btn.disabled = false; btn.textContent = originalLabel; }
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {

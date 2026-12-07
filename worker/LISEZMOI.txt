@@ -1,0 +1,7 @@
+DÉPLOIEMENT DU WORKER (Cloudflare)
+
+1. Cloudflare > Compute > Workers & Pages > Create > Create Worker (nom : christine-mollie) > Deploy.
+2. Edit code : remplacer tout le contenu par worker.js, puis Deploy.
+3. Settings > Variables and Secrets > Add : type "Secret", nom MOLLIE_API_KEY, valeur = clé test_...
+4. Copier l'URL du Worker (xxx.workers.dev) et la coller dans js/cart.js (CHECKOUT_API).
+5. Mollie : activer Bancontact et Carte dans Paramètres > Moyens de paiement.
