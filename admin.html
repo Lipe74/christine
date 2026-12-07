@@ -5,10 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin – Le Sans Gluten de Christine</title>
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="admin-manifest.json">
+<meta name="theme-color" content="#a85423">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Admin Christine">
+<link rel="icon" href="admin-favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="images/icons/admin-favicon-96.png">
+<link rel="icon" type="image/png" sizes="32x32" href="images/icons/admin-favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="images/icons/admin-apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="apple-touch-icon" href="images/logo.png">
-<link rel="icon" href="images/logo.png" type="image/png">
 
 <style>
 :root {
@@ -51,7 +58,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 .logout-btn { background: none; border: 1.5px solid var(--color-border); color: var(--muted); padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; }
 .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
 
-.tabs { max-width: var(--max); margin: 20px auto 0; padding: 0 20px; display: flex; gap: 8px; }
+.tabs { max-width: var(--max); margin: 20px auto 0; padding: 0 20px; display: flex; gap: 8px; flex-wrap: wrap; }
 .tab-btn { border: 1.5px solid var(--color-border); background: var(--white); color: var(--dark); font-size: 13px; font-weight: 700; padding: 10px 18px; border-radius: 20px; }
 .tab-btn.active { background: var(--color-main); color: white; border-color: var(--color-main); }
 .tab-panel { display: none; max-width: var(--max); margin: 20px auto 60px; padding: 0 20px; }
@@ -101,6 +108,23 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 .review-stars-input span.active { color: #f59e0b; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--dark); color: white; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 .toast.show { opacity: 1; }
+
+/* NOTE DE FRAIS */
+.ndf-intro { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+.form-card.ndf { display: block; }
+.ndf-status { font-size: 12px; color: var(--muted); }
+.ndf-file { padding: 12px 14px; background: var(--color-light); border-radius: 10px; font-size: 13px; margin-bottom: 10px; }
+.ndf-file-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ndf-file img { max-width: 100%; max-height: 200px; border-radius: 8px; border: 1px solid var(--color-border); margin-top: 8px; }
+.ndf-file-status { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.ndf-file-status.ok { color: var(--success); }
+.btn-small { padding: 5px 11px; font-size: 12px; border-radius: 8px; }
+.btn-danger { background: var(--white); color: var(--danger); border: 1.5px solid #fecaca; font-weight: 700; cursor: pointer; }
+.btn-danger:hover { background: #fee2e2; }
+.ndf-save-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ndf-save-row label { margin: 0; font-size: 12.5px; font-weight: 600; }
+.ndf-save-row input[type=checkbox] { width: auto; }
+.hello { font-size: 13px; font-weight: 800; color: var(--dark); margin-left: auto; margin-right: 10px; }
 </style>
 </head>
 <body>
@@ -110,7 +134,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
   <div class="login-card">
     <img src="images/logo.png" alt="Le Sans Gluten de Christine">
     <h1>Espace admin</h1>
-    <p>Le Sans Gluten de Christine · Build 4</p>
+    <p>Le Sans Gluten de Christine · Build 5</p>
     <input type="email" id="login-email" placeholder="Email" autocomplete="username">
     <input type="password" id="login-password" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Se connecter</button>
@@ -122,7 +146,8 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 <div class="dashboard" id="dashboard">
   <nav class="admin-nav">
     <div class="admin-nav-inner">
-      <span class="admin-title">🔧 Admin – Le Sans Gluten de Christine <small style="font-size:11px;font-weight:700;color:var(--muted);margin-left:6px;">Build 4</small></span>
+      <span class="admin-title">🔧 Admin – Le Sans Gluten de Christine <small style="font-size:11px;font-weight:700;color:var(--muted);margin-left:6px;">Build 5</small></span>
+      <span class="hello" id="admin-hello"></span>
       <button class="logout-btn" onclick="doLogout()">Déconnexion</button>
     </div>
   </nav>
@@ -130,6 +155,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
   <div class="tabs">
     <button class="tab-btn active" id="tab-btn-produits" onclick="switchTab('produits')">🍪 Produits</button>
     <button class="tab-btn" id="tab-btn-avis" onclick="switchTab('avis')">⭐ Avis Google</button>
+    <button class="tab-btn" id="tab-btn-notedfrais" onclick="switchTab('notedfrais')">🧾 Note de frais</button>
   </div>
 
   <!-- PANEL PRODUITS -->
@@ -137,7 +163,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
     <div class="panel-header">
       <h2>Produits</h2>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn-secondary" id="import-btn" onclick="importFromJson()">📥 Importer products.json</button>
+        <button class="btn-secondary" id="import-btn" style="display:none" onclick="importFromJson()">📥 Importer products.json</button>
         <button class="btn-primary" onclick="openProductForm()">+ Nouveau produit</button>
       </div>
     </div>
@@ -204,6 +230,137 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
       <div class="empty-state">Chargement des avis…</div>
     </div>
   </div>
+
+  <!-- PANEL NOTE DE FRAIS -->
+  <div class="tab-panel" id="panel-notedfrais">
+    <div class="panel-header"><h2>Note de frais</h2></div>
+    <p class="ndf-intro">Justificatifs PDF pour la comptabilité : dépense (avec ou sans facture) ou remboursement reçu d'un fournisseur. Le PDF est généré dans le navigateur, rien n'est envoyé.</p>
+
+    <div class="form-card ndf">
+      <h3>Type de document</h3>
+      <div class="form-group" style="margin-bottom:0">
+        <select id="ndf-type">
+          <option value="depense">🧾 Dépense (justificatif)</option>
+          <option value="remboursement">↩️ Remboursement reçu (fournisseur)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-card ndf">
+      <h3>Documents sources (optionnel)</h3>
+      <div class="form-group">
+        <label>Ticket(s) ou facture(s) à joindre : images JPEG/PNG ou PDF, 5 maximum. Ils sont ajoutés en pages à la suite du justificatif. Un PDF de facture est lu pour pré-remplir le formulaire.</label>
+        <input type="file" id="ndf-file" accept="image/*,.pdf" multiple>
+      </div>
+      <div id="ndf-file-preview"></div>
+    </div>
+
+    <div class="form-card ndf">
+      <h3 id="ndf-h-fournisseur">Fournisseur</h3>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label id="ndf-lbl-fournisseur">Nom du fournisseur *</label>
+          <input type="text" id="ndf-fournisseur" placeholder="Ex : Metro, Amazon, AXA…" list="ndf-fournisseurs-list" autocomplete="off">
+          <datalist id="ndf-fournisseurs-list"></datalist>
+        </div>
+        <div class="form-group">
+          <label>N° TVA (optionnel)</label>
+          <input type="text" id="ndf-tva" placeholder="Ex : BE0123456789">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Adresse (optionnel)</label>
+        <input type="text" id="ndf-adresse" placeholder="Ex : Rue de la Loi 1, 1000 Bruxelles">
+      </div>
+      <div class="ndf-save-row" id="ndf-save-row">
+        <input type="checkbox" id="ndf-save-fourn" checked>
+        <label for="ndf-save-fourn">💾 Mémoriser ce fournisseur (TVA, adresse, paiement)</label>
+        <input type="checkbox" id="ndf-save-recurrent" style="margin-left:12px">
+        <label for="ndf-save-recurrent">🔁 Paiement récurrent : mémoriser aussi catégorie, montant et description</label>
+        <button type="button" class="btn-secondary btn-small btn-danger" id="ndf-del-fourn" style="display:none">🗑️ Supprimer ce fournisseur</button>
+        <span class="ndf-status" id="ndf-save-status"></span>
+      </div>
+    </div>
+
+    <div class="form-card ndf">
+      <h3 id="ndf-h-depense">Dépense</h3>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label id="ndf-lbl-date">Date de la dépense *</label>
+          <input type="date" id="ndf-date">
+        </div>
+        <div class="form-group">
+          <label id="ndf-lbl-montant">Montant payé (€ TVAC) *</label>
+          <input type="number" id="ndf-montant" placeholder="0.00" step="0.01" min="0">
+        </div>
+      </div>
+      <div class="form-group" id="ndf-frais-row">
+        <label>Frais bancaires présumés (€), optionnel</label>
+        <input type="number" id="ndf-frais" placeholder="Ex : 0.61 (paiement international)" step="0.01" min="0">
+      </div>
+      <div class="form-group">
+        <label>Catégorie (motif)</label>
+        <select id="ndf-categorie">
+          <option value="">— Choisir une catégorie —</option>
+          <option value="Ingrédients">🌾 Ingrédients</option>
+          <option value="Emballages">📦 Emballages</option>
+          <option value="Matériel de cuisine">🍳 Matériel de cuisine</option>
+          <option value="Fournitures">📎 Fournitures</option>
+          <option value="Stand / Emplacement">🎪 Stand / Emplacement (marché)</option>
+          <option value="Frais d'envoi">🚚 Frais d'envoi</option>
+          <option value="Carburant">⛽ Carburant</option>
+          <option value="Parking">🅿️ Parking</option>
+          <option value="Transport">🚆 Transport</option>
+          <option value="Repas">🍽️ Repas</option>
+          <option value="Abonnement / Logiciel">💻 Abonnement / Logiciel</option>
+          <option value="Assurance">🛡️ Assurance</option>
+          <option value="Frais bancaires">🏦 Frais bancaires</option>
+          <option value="Autre">📝 Autre (description obligatoire)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label id="ndf-lbl-description">Description / motif *</label>
+        <input type="text" id="ndf-description" placeholder="Ex : Farine de riz et sucre — décembre 2026">
+      </div>
+      <div class="form-group">
+        <label id="ndf-lbl-ref">N° de facture / référence (facultatif)</label>
+        <input type="text" id="ndf-reference" placeholder="Ex : 11553345 78">
+      </div>
+      <div class="form-row-2" id="ndf-pay-row">
+        <div class="form-group">
+          <label>Mode de paiement</label>
+          <select id="ndf-paiement">
+            <option value="Liquide / Cash">💵 Liquide</option>
+            <option value="Visa">💳 Visa</option>
+            <option value="Bancontact" selected>📱 Bancontact</option>
+            <option value="Virement">🏦 Virement</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="ndf-lbl-compte">Compte débité *</label>
+          <select id="ndf-compte">
+            <option value="">— Choisir —</option>
+            <option value="banque">Compte de l'entreprise</option>
+            <option value="aucun">Aucun (espèces)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" id="ndf-typej-row">
+        <label>Type de justificatif</label>
+        <select id="ndf-typej">
+          <option value="sans">Sans facture : « Document établi en l'absence de facture officielle »</option>
+          <option value="avec">Avec facture en annexe : « Justificatif complémentaire de paiement »</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-card ndf">
+      <div class="form-actions">
+        <button class="btn-primary" id="ndf-btn-generate">📥 Générer le justificatif PDF</button>
+        <button class="btn-secondary" id="ndf-btn-reset" type="button">🔄 Nouveau document</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -214,13 +371,21 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-storage-compat.js"></script>
 <script src="js/firebase-init.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <script>
 /* ============================================
    AUTH
    ============================================ */
 // Seules ces adresses accèdent à l'admin (la vraie protection est dans les règles Firestore/Storage)
-const ADMIN_EMAILS = ["infos@phil-mobile.be", "infos@lesansglutendechristine.be"];
+const ADMIN_USERS = {
+  "infos@phil-mobile.be": "Philippe",
+  "infos@lesansglutendechristine.be": "Christine"
+};
+const ADMIN_EMAILS = Object.keys(ADMIN_USERS);
+const SUPER_ADMIN_EMAIL = "infos@phil-mobile.be"; // seul compte qui voit « Importer products.json »
 
 function doLogin() {
   const email = document.getElementById("login-email").value.trim();
@@ -228,8 +393,11 @@ function doLogin() {
   const errorBox = document.getElementById("login-error");
   errorBox.style.display = "none";
 
-  auth.signInWithEmailAndPassword(email, password).catch(() => {
-    errorBox.textContent = "Email ou mot de passe incorrect.";
+  auth.signInWithEmailAndPassword(email, password).catch(err => {
+    const bad = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email", "auth/missing-password"];
+    errorBox.textContent = bad.includes(err.code)
+      ? "Email ou mot de passe incorrect."
+      : "Connexion impossible (" + (err.code || err.message) + ").";
     errorBox.style.display = "block";
   });
 }
@@ -249,8 +417,12 @@ auth.onAuthStateChanged(user => {
   if (user) {
     document.getElementById("login-screen").style.display = "none";
     document.getElementById("dashboard").style.display = "block";
+    const mail = (user.email || "").toLowerCase();
+    document.getElementById("admin-hello").textContent = "Bonjour " + ADMIN_USERS[mail];
+    document.getElementById("import-btn").style.display = (mail === SUPER_ADMIN_EMAIL) ? "" : "none";
     loadProducts();
     loadReviews();
+    ndfLoadFournisseurs();
   } else {
     document.getElementById("login-screen").style.display = "flex";
     document.getElementById("dashboard").style.display = "none";
@@ -593,6 +765,614 @@ function formatDate(iso) {
   const d = new Date(iso);
   return d.toLocaleDateString("fr-BE", { year: "numeric", month: "long" });
 }
+
+/* ============================================
+   NOTE DE FRAIS (justificatifs PDF)
+   ============================================ */
+const NDF_ENT = {
+  nom: "Le Sans Gluten de Christine",
+  email: "infos@lesansglutendechristine.be",
+  adresse: "Rue du centre 47, 4122 Neupré – Belgique",
+  tva: "BE0842710066",
+  logo: "images/logo.png",
+  c1: [168, 84, 35],   // #a85423
+  c2: [217, 122, 63]   // #d97a3f
+};
+const NDF_MONTHS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const NDF_MU = [120, 113, 108];
+const NDF_WH = [255, 255, 255];
+const NDF_COMPTES = { banque: "Compte de l'entreprise", aucun: "Aucun (espèces)" };
+const NDF_PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+let ndfFiles = []; // [{ type:'image'|'pdf', name, dataUrl|buffer, status, ok }]
+let ndfFournisseursList = [];
+
+const $ndf = id => document.getElementById(id);
+const ndfIsRef = () => $ndf("ndf-type").value === "remboursement";
+const ndfTint = c => c.map(v => Math.round(v + (255 - v) * 0.9));
+const ndfSlug = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const ndfFmt = v => v.toFixed(2).replace(".", ",") + " €";
+const todayIso = () => new Date().toISOString().split("T")[0];
+
+/* ---------- Lecture automatique d'une facture PDF (texte) ---------- */
+const NDF_MOIS = {janvier:1,janv:1,jan:1,january:1,fevrier:2,"février":2,fevr:2,"févr":2,feb:2,february:2,mars:3,mar:3,march:3,avril:4,avr:4,apr:4,april:4,mai:5,may:5,juin:6,jun:6,june:6,juillet:7,juil:7,jul:7,july:7,aout:8,"août":8,aug:8,august:8,septembre:9,sept:9,sep:9,september:9,octobre:10,oct:10,october:10,novembre:11,nov:11,november:11,decembre:12,"décembre":12,dec:12,"déc":12,december:12};
+const NDF_PAYS_TVA = "(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)";
+const NDF_FOURNISSEURS_CONNUS = [
+  { re: /Amazon EU|amazon\.com|amazon\.fr|Amazon Services/i, nom: "Amazon", adresse: "38 avenue John F. Kennedy, L-1855 Luxembourg" }
+];
+
+function ndfParseDate(str) {
+  const ok = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= 31) ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null;
+  const mois = w => NDF_MOIS[w.toLowerCase().replace(/\./g, "")];
+  let m;
+  if ((m = str.match(/(\d{4})-(\d{2})-(\d{2})/))) { const r = ok(m[1], +m[2], +m[3]); if (r) return r; }
+  if ((m = str.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/))) { const r = ok(m[3], +m[2], +m[1]); if (r) return r; }
+  const reEn = /([A-Za-zéûè]{3,10})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/g;
+  while ((m = reEn.exec(str))) { const mo = mois(m[1]); if (mo) { const r = ok(m[3], mo, +m[2]); if (r) return r; } }
+  const reFr = /(\d{1,2})(?:er)?\s+([A-Za-zéûè]{3,10})\.?\s+(\d{4})/g;
+  while ((m = reFr.exec(str))) { const mo = mois(m[2]); if (mo) { const r = ok(m[3], mo, +m[1]); if (r) return r; } }
+  return null;
+}
+function ndfParseAmount(str) {
+  const m = str.match(/(\d{1,3}(?:[ .,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})(?!\d)/);
+  if (!m) return null;
+  let v = m[1].replace(/\s/g, "");
+  const lastSep = Math.max(v.lastIndexOf(","), v.lastIndexOf("."));
+  v = v.slice(0, lastSep).replace(/[.,]/g, "") + "." + v.slice(lastSep + 1);
+  const n = parseFloat(v);
+  return isNaN(n) ? null : n;
+}
+function ndfParseInvoice(lines) {
+  lines = lines.map(l => String(l).replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const text = lines.join("\n");
+  const out = {};
+
+  const montants = [/total\s+à\s+payer/i, /amount\s+due/i, /montant\s+dû/i, /facture\s+total/i, /total\s+(?:ttc|tvac)/i, /total\s+amount/i, /(?:^|\s)total\b/i];
+  for (const re of montants) {
+    for (const l of lines) {
+      if (/sous-total|subtotal|\bHT\b|HTVA|excl/i.test(l) && re === montants[montants.length - 1]) continue;
+      const mm = re.exec(l); if (!mm) continue;
+      const v = ndfParseAmount(l.slice(mm.index + mm[0].length));
+      if (v !== null) { out.montant = v; break; }
+    }
+    if (out.montant !== undefined) break;
+  }
+
+  const dates = [/date of issue/i, /date de (?:la )?facture/i, /invoice date/i, /date de facturation/i, /date d['’]émission/i];
+  for (const re of dates) {
+    for (const l of lines) {
+      const mm = re.exec(l); if (!mm) continue;
+      const d = ndfParseDate(l.slice(mm.index + mm[0].length));
+      if (d) { out.date = d; break; }
+    }
+    if (out.date) break;
+  }
+  if (!out.date) out.date = ndfParseDate(text) || undefined;
+
+  const nm = text.match(/(?:invoice number|num[ée]ro de la facture|facture n[°o]|invoice no\.?)\s*[:#]?\s*([A-Z0-9][A-Z0-9\- ]{3,24})/i);
+  if (nm) out.numero = nm[1].trim().replace(/\s{2,}/g, "-");
+
+  /* N° de TVA du fournisseur : jamais celui de Christine */
+  const reKey = /(?:TVA|VAT|BTW)/gi; let km;
+  const reTok = new RegExp("\\b(" + NDF_PAYS_TVA + ")\\s?([0-9][0-9A-Z.]{7,12})\\b");
+  while ((km = reKey.exec(text))) {
+    const tm = reTok.exec(text.slice(km.index, km.index + 70));
+    if (tm) {
+      const tva = (tm[1] + tm[2]).replace(/[.\s]/g, "");
+      if (tva !== NDF_ENT.tva) { out.tva = tva; break; }
+    }
+  }
+
+  const conn = NDF_FOURNISSEURS_CONNUS.find(k => k.re.test(text));
+  if (conn) { out.fournisseur = conn.nom; out.adresse = conn.adresse; }
+  else {
+    const f = lines.find(l => /\b(SRL|SPRL|SA|NV|BV|ASBL|Ltd|LLC|Inc\.?|GmbH|PBC|SAS|SARL|S\.à r\.l\.?)(?:\W|$)/.test(l) && !/sans gluten/i.test(l));
+    if (f) out.fournisseur = f.replace(/\s+(Bill to|Facturé à|Invoice to)\b.*$/i, "").slice(0, 60).trim();
+  }
+
+  const hi = lines.findIndex(l => /description/i.test(l) && /(qty|qt[ée]|quantit)/i.test(l));
+  if (hi >= 0) {
+    const parts = [];
+    for (let k = hi + 1; k < lines.length && parts.length < 2; k++) {
+      const l = lines[k].trim();
+      if (!l || /^[\[\]\d\s().]+$/.test(l) || /^\(?(HT|TTC)\)/i.test(l) || /^ASIN/i.test(l)) continue;
+      if (/^(livraison|subtotal|sous-total|total|taux|amount|tax\b|facture total)/i.test(l)) break;
+      parts.push(l.replace(/^\d\s+(?=[A-ZÀ-Ý])/, "").replace(/\s+\d+\s+[€$]?\s*[\d.,]+\s*[€$]?\s*(?:\d+\s*%|\d).*$/, "").trim());
+    }
+    if (parts.length) {
+      let d = parts[0];
+      if (parts[1]) d += (/\b(19|20)\d{2}\b/.test(parts[1]) ? " — " : " ") + parts[1];
+      if (d.length > 110) d = d.slice(0, 110).replace(/\s+\S*$/, "") + "…";
+      out.description = d;
+    }
+  }
+  return out;
+}
+
+async function ndfPdfLines(buffer) {
+  if (typeof pdfjsLib === "undefined") throw new Error("PDF.js non chargé");
+  pdfjsLib.GlobalWorkerOptions.workerSrc = NDF_PDFJS_WORKER;
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer.slice(0)) }).promise;
+  const out = [];
+  for (let p = 1; p <= Math.min(pdf.numPages, 3); p++) {
+    const content = await (await pdf.getPage(p)).getTextContent();
+    const items = content.items.filter(t => t.str && t.str.trim()).map(t => ({ s: t.str, x: t.transform[4], y: t.transform[5] }));
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    let cur = null;
+    items.forEach(it => {
+      if (cur && Math.abs(cur.y - it.y) <= 2.5) cur.items.push(it);
+      else { cur = { y: it.y, items: [it] }; out.push(cur); }
+    });
+  }
+  return out.map(l => l.items.sort((a, b) => a.x - b.x).map(i => i.s).join(" "));
+}
+
+function ndfApplyParsed(p, overwrite) {
+  const found = [];
+  const set = (id, val, label, force) => {
+    if (val === undefined || val === null || val === "") return;
+    const el = $ndf(id);
+    if (!el) return;
+    if (overwrite || force || !el.value) { if (el.value !== String(val)) { el.value = val; found.push(label); } }
+  };
+  set("ndf-fournisseur", p.fournisseur, "Fournisseur");
+  if (p.fournisseur) ndfFournisseurPick(true);
+  set("ndf-tva", p.tva, "TVA");
+  set("ndf-adresse", p.adresse, "Adresse");
+  set("ndf-date", p.date, "Date", $ndf("ndf-date").value === todayIso());
+  set("ndf-montant", p.montant !== undefined ? p.montant.toFixed(2) : "", "Montant");
+  set("ndf-description", p.description, "Description");
+  set("ndf-reference", (p.numero && p.numero.length <= 24) ? p.numero : "", "N° facture");
+  ndfFournisseurChange();
+  return found;
+}
+
+async function ndfReadPdf(i, overwrite) {
+  const d = ndfFiles[i];
+  if (!d || d.type !== "pdf") return;
+  d.status = "Lecture en cours…"; d.ok = false;
+  ndfRenderFiles();
+  try {
+    const found = ndfApplyParsed(ndfParseInvoice(await ndfPdfLines(d.buffer)), !!overwrite);
+    d.ok = found.length > 0;
+    d.status = found.length
+      ? "✓ Lu : " + found.join(", ") + ". Pense à vérifier avant de générer."
+      : "Rien de nouveau à remplir (champs déjà remplis ou texte non reconnu).";
+  } catch (err) {
+    d.status = "PDF joint : texte non lisible (scan ?), il sera ajouté tel quel au justificatif.";
+  }
+  d.canReread = true;
+  ndfRenderFiles();
+}
+
+/* ---------- Documents sources ---------- */
+function ndfRenderFiles() {
+  const box = $ndf("ndf-file-preview");
+  box.innerHTML = "";
+  ndfFiles.forEach((d, i) => {
+    const wrap = document.createElement("div");
+    wrap.className = "ndf-file";
+    const head = document.createElement("div");
+    head.className = "ndf-file-head";
+    const name = document.createElement("span");
+    name.textContent = (d.type === "image" ? "📷 " : "📄 ") + d.name;
+    name.style.fontWeight = "800";
+    const rm = document.createElement("button");
+    rm.type = "button"; rm.className = "btn-secondary btn-small btn-danger"; rm.textContent = "✕ Retirer";
+    rm.addEventListener("click", () => {
+      ndfFiles.splice(i, 1);
+      if (!ndfFiles.length) $ndf("ndf-typej").value = "sans";
+      ndfRenderFiles();
+    });
+    head.append(name, rm);
+    wrap.appendChild(head);
+    if (d.type === "image") {
+      const img = document.createElement("img"); img.src = d.dataUrl; img.alt = ""; wrap.appendChild(img);
+    } else if (d.status) {
+      const st = document.createElement("div");
+      st.className = "ndf-file-status" + (d.ok ? " ok" : "");
+      st.textContent = d.status;
+      if (d.canReread) {
+        const rb = document.createElement("button");
+        rb.type = "button"; rb.className = "btn-secondary btn-small"; rb.style.marginLeft = "8px"; rb.textContent = "🔍 Relire et remplacer";
+        rb.addEventListener("click", () => ndfReadPdf(i, true));
+        st.appendChild(rb);
+      }
+      wrap.appendChild(st);
+    }
+    box.appendChild(wrap);
+  });
+}
+
+const ndfReadAs = (file, mode) => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(r.result); r.onerror = () => rej(r.error);
+  mode === "buffer" ? r.readAsArrayBuffer(file) : r.readAsDataURL(file);
+});
+
+async function ndfLoadFiles(event) {
+  const files = [...event.target.files];
+  for (const file of files) {
+    if (ndfFiles.length >= 5) { showToast("⚠️ Maximum 5 documents"); break; }
+    const ext = file.name.split(".").pop().toLowerCase();
+    try {
+      if (["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(ext)) {
+        ndfFiles.push({ type: "image", dataUrl: await ndfReadAs(file, "url"), name: file.name });
+        $ndf("ndf-typej").value = "avec";
+      } else if (ext === "pdf") {
+        const idx = ndfFiles.push({ type: "pdf", name: file.name, buffer: await ndfReadAs(file, "buffer") }) - 1;
+        $ndf("ndf-typej").value = "avec";
+        ndfRenderFiles();
+        await ndfReadPdf(idx, false);
+      } else {
+        showToast("⚠️ Format non pris en charge : " + file.name);
+      }
+    } catch (e) { showToast("❌ Lecture impossible : " + file.name); }
+  }
+  event.target.value = "";
+  ndfRenderFiles();
+}
+
+/* ---------- Fournisseurs mémorisés (Firestore : christine/fournisseurs) ---------- */
+const NDF_FOURN_DOC = () => db.collection("christine").doc("fournisseurs");
+
+async function ndfLoadFournisseurs() {
+  try {
+    const snap = await NDF_FOURN_DOC().get();
+    ndfFournisseursList = snap.exists ? (snap.data().items || []) : [];
+  } catch (e) {
+    console.warn("Fournisseurs non chargés :", e);
+    ndfFournisseursList = [];
+  }
+  ndfRenderFournisseurs();
+}
+async function ndfPersistFournisseurs(items) {
+  await NDF_FOURN_DOC().set({ items, updated: Date.now() });
+  ndfFournisseursList = items;
+  ndfRenderFournisseurs();
+}
+function ndfFindFournisseur(nom) {
+  const k = (nom || "").trim().toLowerCase();
+  return k ? ndfFournisseursList.find(f => (f.nom || "").trim().toLowerCase() === k) : null;
+}
+function ndfRenderFournisseurs() {
+  const dl = $ndf("ndf-fournisseurs-list");
+  dl.innerHTML = "";
+  ndfFournisseursList.forEach(f => { const o = document.createElement("option"); o.value = f.nom; dl.appendChild(o); });
+  ndfFournisseurChange();
+}
+function ndfFournisseurChange() {
+  const ref = ndfIsRef();
+  const known = ndfFindFournisseur($ndf("ndf-fournisseur").value);
+  $ndf("ndf-save-row").style.display = ref ? "none" : "flex";
+  $ndf("ndf-del-fourn").style.display = (known && !ref) ? "" : "none";
+}
+function ndfFournisseurPick(skipRecurrent) {
+  const f = ndfFindFournisseur($ndf("ndf-fournisseur").value);
+  if (f) {
+    $ndf("ndf-fournisseur").value = f.nom;
+    $ndf("ndf-tva").value = f.tva || "";
+    $ndf("ndf-adresse").value = f.adresse || "";
+    if (f.compte) $ndf("ndf-compte").value = f.compte;
+    if (f.paiement && [...$ndf("ndf-paiement").options].some(o => o.value === f.paiement)) $ndf("ndf-paiement").value = f.paiement;
+    if (f.recurrent && !skipRecurrent && !ndfIsRef()) {
+      const cat = $ndf("ndf-categorie");
+      if (f.categorie && [...cat.options].some(o => o.value === f.categorie)) cat.value = f.categorie;
+      if (f.montant) $ndf("ndf-montant").value = Number(f.montant).toFixed(2);
+      if (f.description) $ndf("ndf-description").value = f.description;
+      ndfCategorieChange();
+    }
+    $ndf("ndf-save-recurrent").checked = !!f.recurrent;
+  }
+  ndfFournisseurChange();
+}
+async function ndfDeleteFournisseur() {
+  const f = ndfFindFournisseur($ndf("ndf-fournisseur").value);
+  if (!f) return;
+  if (!confirm(`Supprimer « ${f.nom} » des fournisseurs mémorisés ?`)) return;
+  try {
+    await ndfPersistFournisseurs(ndfFournisseursList.filter(x => x !== f));
+    $ndf("ndf-save-status").textContent = "✓ Fournisseur supprimé";
+  } catch (e) { showToast("❌ Erreur : " + e.message); }
+}
+async function ndfSaveFournisseurIfAsked(data) {
+  const st = $ndf("ndf-save-status");
+  if (!$ndf("ndf-save-fourn").checked || !data.nom) return;
+  try {
+    const items = ndfFournisseursList.slice();
+    const k = data.nom.trim().toLowerCase();
+    const i = items.findIndex(f => (f.nom || "").trim().toLowerCase() === k);
+    const entry = { id: ndfSlug(data.nom).toLowerCase(), ...data };
+    if (i >= 0) items[i] = entry; else items.push(entry);
+    items.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+    await ndfPersistFournisseurs(items);
+    st.textContent = data.recurrent ? "✓ Fournisseur mémorisé (paiement récurrent)" : "✓ Fournisseur mémorisé";
+  } catch (e) {
+    st.textContent = "⚠️ Fournisseur non mémorisé : " + e.message;
+  }
+}
+
+/* ---------- Affichage selon le type ---------- */
+function ndfCategorieChange() {
+  const cat = $ndf("ndf-categorie").value;
+  const needed = !cat || cat === "Autre";
+  $ndf("ndf-lbl-description").textContent = needed ? "Description / motif *" : "Détails (optionnel : la catégorie suffit)";
+  $ndf("ndf-description").placeholder = ndfIsRef()
+    ? "Ex : Remboursement partiel, erreur de montant sur la facture"
+    : (needed ? "Ex : Farine de riz et sucre — décembre 2026" : "Ex : détails de l'achat (facultatif)");
+}
+function ndfSwitchType() {
+  const ref = ndfIsRef();
+  ["ndf-frais-row", "ndf-typej-row"].forEach(id => { $ndf(id).style.display = ref ? "none" : ""; });
+  $ndf("ndf-pay-row").querySelector(".form-group:first-child").style.display = ref ? "none" : "";
+  $ndf("ndf-frais").value = ref ? "" : $ndf("ndf-frais").value;
+  $ndf("ndf-h-depense").textContent = ref ? "Remboursement reçu" : "Dépense";
+  $ndf("ndf-h-fournisseur").textContent = "Fournisseur";
+  $ndf("ndf-lbl-fournisseur").textContent = ref ? "Fournisseur (qui rembourse) *" : "Nom du fournisseur *";
+  $ndf("ndf-lbl-date").textContent = ref ? "Date du remboursement *" : "Date de la dépense *";
+  $ndf("ndf-lbl-montant").textContent = ref ? "Montant remboursé (€) *" : "Montant payé (€ TVAC) *";
+  $ndf("ndf-lbl-compte").textContent = ref ? "Compte crédité *" : "Compte débité *";
+  $ndf("ndf-lbl-ref").textContent = ref ? "N° de la facture ou commande d'origine (facultatif)" : "N° de facture / référence (facultatif)";
+  $ndf("ndf-btn-generate").textContent = ref ? "📥 Générer le justificatif de remboursement" : "📥 Générer le justificatif PDF";
+  ndfCategorieChange();
+  ndfFournisseurChange();
+}
+function ndfReset() {
+  const val = id => ($ndf(id).value || "").trim();
+  const dirty = ndfFiles.length || ["ndf-montant", "ndf-description", "ndf-reference", "ndf-fournisseur"].some(val);
+  if (dirty && !confirm("Effacer le formulaire et commencer un nouveau document ?")) return;
+  ndfFiles = []; ndfRenderFiles();
+  ["ndf-fournisseur", "ndf-tva", "ndf-adresse", "ndf-montant", "ndf-frais", "ndf-description", "ndf-reference"].forEach(id => { $ndf(id).value = ""; });
+  $ndf("ndf-date").value = todayIso();
+  $ndf("ndf-categorie").value = ""; $ndf("ndf-compte").value = ""; $ndf("ndf-typej").value = "sans"; $ndf("ndf-paiement").value = "Bancontact";
+  $ndf("ndf-save-fourn").checked = true; $ndf("ndf-save-recurrent").checked = false;
+  $ndf("ndf-save-status").textContent = "";
+  ndfSwitchType();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- PDF ---------- */
+function ndfLoadLogo(url) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext("2d").drawImage(img, 0, 0);
+        resolve(c.toDataURL("image/png"));
+      } catch (e) { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+function ndfDrawHeader(doc, PW, logo, titre, sousTitre, dateFr) {
+  doc.setFillColor(...NDF_ENT.c1); doc.rect(0, 0, PW, 38, "F");
+  doc.setFillColor(...NDF_ENT.c2); doc.rect(0, 38, PW, 2.5, "F");
+  doc.setTextColor(...NDF_WH); doc.setFont("helvetica", "bold");
+  doc.setFontSize(11); doc.text(NDF_ENT.nom, 14, 13);
+  doc.setFontSize(16); doc.text(titre, 14, 23);
+  doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.text(sousTitre, 14, 31);
+  const bx = PW - 14 - 30;
+  if (logo) {
+    doc.setFillColor(...NDF_WH); doc.roundedRect(bx, 4, 30, 30, 3, 3, "F");
+    try {
+      const p = doc.getImageProperties(logo);
+      const s = Math.min(26 / p.width, 26 / p.height);
+      doc.addImage(logo, "PNG", bx + (30 - p.width * s) / 2, 4 + (30 - p.height * s) / 2, p.width * s, p.height * s);
+    } catch (e) {}
+  }
+  doc.setFontSize(9); doc.setFont("helvetica", "bold");
+  const bw = doc.getTextWidth(dateFr) + 12;
+  const right = logo ? bx - 6 : PW - 14;
+  doc.setDrawColor(...NDF_WH); doc.roundedRect(right - bw, 13, bw, 12, 3, 3, "S");
+  doc.text(dateFr, right - bw + 6, 21);
+  doc.setDrawColor(0);
+}
+function ndfDrawBloc(doc, x, y, label, lines, h) {
+  doc.setFillColor(...ndfTint(NDF_ENT.c1)); doc.roundedRect(x, y, 84, h, 4, 4, "F");
+  doc.setFontSize(7.5); doc.setFont("helvetica", "bold"); doc.setTextColor(...NDF_ENT.c1);
+  doc.text(label, x + 6, y + 8);
+  let ly = y + 16;
+  lines.forEach((ln, i) => {
+    if (!ln) return;
+    if (i === 0) { doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(44, 34, 30); }
+    else { doc.setFontSize(8.5); doc.setFont("helvetica", "normal"); doc.setTextColor(90, 80, 75); }
+    doc.text(doc.splitTextToSize(String(ln), 72), x + 6, ly);
+    ly += (i === 0 ? 6 : 5);
+  });
+}
+function ndfNormalizeImage(dataUrl) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.88));
+      } catch (e) { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+async function ndfPrepareAttachment() {
+  const pages = [];
+  for (const d of ndfFiles) {
+    if (d.type === "image") {
+      const jpg = await ndfNormalizeImage(d.dataUrl);
+      if (jpg) pages.push({ dataUrl: jpg, label: "Pièce jointe : " + d.name });
+    } else if (d.type === "pdf" && d.buffer && typeof pdfjsLib !== "undefined") {
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = NDF_PDFJS_WORKER;
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(d.buffer.slice(0)) }).promise;
+        const n = Math.min(pdf.numPages, 10);
+        for (let i = 1; i <= n; i++) {
+          const page = await pdf.getPage(i);
+          const vp = page.getViewport({ scale: 2 });
+          const c = document.createElement("canvas");
+          c.width = vp.width; c.height = vp.height;
+          await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+          pages.push({ dataUrl: c.toDataURL("image/jpeg", 0.85), label: `Pièce jointe : ${d.name} — page ${i}/${pdf.numPages}` });
+        }
+      } catch (e) { console.warn("Pièce jointe PDF non intégrée :", e); }
+    }
+  }
+  return pages;
+}
+function ndfAddAttachmentPages(doc, pages) {
+  const PW = doc.internal.pageSize.getWidth(), PH = doc.internal.pageSize.getHeight();
+  pages.forEach(pg => {
+    doc.addPage();
+    doc.setFontSize(8); doc.setFont("helvetica", "bold"); doc.setTextColor(...NDF_ENT.c1);
+    doc.text(pg.label, 14, 12);
+    try {
+      const p = doc.getImageProperties(pg.dataUrl);
+      const s = Math.min((PW - 20) / p.width, (PH - 28) / p.height);
+      doc.addImage(pg.dataUrl, p.fileType, 10, 18, p.width * s, p.height * s);
+    } catch (e) {}
+  });
+}
+
+async function generateNdfPDF() {
+  if (!window.jspdf) { showToast("⚠️ jsPDF non chargé : recharge la page"); return; }
+  const { jsPDF } = window.jspdf;
+  const isRef = ndfIsRef();
+  const fournisseur = $ndf("ndf-fournisseur").value.trim();
+  const tva = $ndf("ndf-tva").value.trim();
+  const adresse = $ndf("ndf-adresse").value.trim();
+  const dateVal = $ndf("ndf-date").value;
+  const montant = parseFloat($ndf("ndf-montant").value) || 0;
+  const description = $ndf("ndf-description").value.trim();
+  const reference = $ndf("ndf-reference").value.trim();
+  const paiement = $ndf("ndf-paiement").value;
+  const catSel = $ndf("ndf-categorie").value;
+  const compteSel = $ndf("ndf-compte").value;
+
+  const motifOk = description || (catSel && catSel !== "Autre");
+  if (!fournisseur || !dateVal || !montant || !motifOk) {
+    showToast("⚠️ Remplis les champs obligatoires (*) : choisis une catégorie ou saisis une description");
+    return;
+  }
+  if (!compteSel) {
+    showToast(isRef ? "⚠️ Choisis le compte crédité" : "⚠️ Choisis le compte débité (ou « Aucun » si espèces)");
+    return;
+  }
+  const motif = (catSel && catSel !== "Autre") ? (description ? catSel + " — " + description : catSel) : description;
+  const frais = isRef ? 0 : Math.max(0, parseFloat($ndf("ndf-frais").value) || 0);
+  const totalDebite = Math.round((montant + frais) * 100) / 100;
+  const compteTxt = NDF_COMPTES[compteSel] || "";
+  const avecFacture = !isRef && $ndf("ndf-typej").value === "avec";
+  const logo = await ndfLoadLogo(NDF_ENT.logo);
+
+  const [yr, mo, dy] = dateVal.split("-");
+  const dateFr = `${parseInt(dy)} ${NDF_MONTHS[parseInt(mo) - 1]} ${yr}`;
+  const refPrefix = isRef ? "RBT" : "NDF";
+  const refSlug = ndfSlug(reference).toUpperCase().substring(0, 24).replace(/-+$/, "");
+  const refNum = refSlug
+    ? `${refPrefix}-${refSlug}`
+    : `${refPrefix}-${yr}-${mo}-${dy}-${ndfSlug(fournisseur).toUpperCase().substring(0, 10).replace(/-+$/, "")}-${Math.round(montant * 100)}`;
+  const now = new Date();
+  const genDate = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const PW = doc.internal.pageSize.getWidth();
+
+  ndfDrawHeader(doc, PW, logo,
+    isRef ? "Justificatif de remboursement" : "Justificatif de dépense",
+    isRef ? "Remboursement reçu du fournisseur : pas un revenu"
+          : (avecFacture ? "Justificatif complémentaire de paiement – facture fournisseur en annexe" : "Document établi en l'absence de facture officielle"),
+    dateFr);
+
+  let y = 48;
+  ndfDrawBloc(doc, 12, y, "FOURNISSEUR", [fournisseur, adresse, tva ? "TVA : " + tva : ""], 40);
+  ndfDrawBloc(doc, 110, y, isRef ? "BÉNÉFICIAIRE" : "ACHETEUR",
+    [NDF_ENT.nom, NDF_ENT.adresse, NDF_ENT.email, "TVA : " + NDF_ENT.tva], 40);
+
+  y += 48;
+  doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.setTextColor(...NDF_MU);
+  const refLines = doc.splitTextToSize(
+    `Réf. ${refNum}` +
+    (reference ? `   ·   ${isRef ? "Facture / commande d'origine" : "N° facture / référence"} : ${reference}` : "") +
+    `   ·   Date : ${dateFr}` +
+    (isRef ? "" : `   ·   Mode de paiement : ${paiement}`) +
+    `   ·   Compte : ${compteTxt}   ·   Généré le : ${genDate}`, 182);
+  doc.text(refLines, 14, y);
+  y += 8 + (refLines.length - 1) * 4;
+
+  const fileNote = ndfFiles.length ? (ndfFiles.length > 1 ? "Pièces jointes : " : "Pièce jointe : ") + ndfFiles.map(d => d.name).join(", ") : "";
+  const bodyRow = [motif + (fileNote ? "\n" + fileNote : ""), ndfFmt(montant)];
+  const body = isRef
+    ? [bodyRow,
+       ...(reference ? [["Facture / commande d'origine", reference]] : []),
+       ["Nature", "Remboursement reçu du fournisseur, à déduire de la dépense d'origine"],
+       ["Compte crédité", compteTxt]]
+    : [bodyRow,
+       ...(reference ? [["Référence / n° de facture", reference]] : []),
+       ...(frais > 0 ? [["Frais bancaires présumés (paiement international)", ndfFmt(frais)]] : []),
+       ["Mode de paiement", paiement],
+       ["Compte débité", compteTxt]];
+
+  doc.autoTable({
+    startY: y,
+    head: [["Description / Motif", "Montant (EUR)"]],
+    body,
+    foot: [[isRef ? "TOTAL REMBOURSÉ" : (frais > 0 ? "TOTAL DÉBITÉ" : "TOTAL PAYÉ"), ndfFmt(totalDebite)]],
+    headStyles: { fillColor: NDF_ENT.c1, textColor: NDF_WH, fontSize: 9, fontStyle: "bold" },
+    footStyles: { fillColor: ndfTint(NDF_ENT.c1), textColor: NDF_ENT.c1, fontSize: 10, fontStyle: "bold" },
+    bodyStyles: { fontSize: 9 },
+    columnStyles: { 1: { halign: "right", fontStyle: "bold", textColor: isRef ? [26, 143, 94] : [192, 71, 94] } },
+    margin: { left: 14, right: 14 },
+    theme: "grid"
+  });
+
+  const attachPages = await ndfPrepareAttachment();
+
+  const fn = doc.lastAutoTable.finalY + 12;
+  const names = ndfFiles.map(d => d.name).join(", ");
+  const extra = !ndfFiles.length ? "" : (attachPages.length ? `Pièce(s) jointe(s) aux pages suivantes : ${names}` : `Fichier(s) joint(s) séparé(s) : ${names}`);
+  doc.setFontSize(7.5); doc.setTextColor(...NDF_MU); doc.setFont("helvetica", "italic");
+  if (isRef) {
+    doc.text(`Ce document est un justificatif de remboursement reçu par ${NDF_ENT.nom} de la part de ${fournisseur}.`, 14, fn);
+    doc.text("Il vient en déduction de la dépense d'origine : ce n'est pas un revenu.", 14, fn + 5);
+    doc.text("À joindre à la comptabilité pour justifier la ligne bancaire créditée.", 14, fn + 10);
+    if (extra) doc.text(extra, 14, fn + 15);
+  } else {
+    doc.text(avecFacture
+      ? `Ce document est un justificatif complémentaire de paiement établi par ${NDF_ENT.nom}. La facture du fournisseur est jointe en annexe.`
+      : `Ce document est un justificatif de dépense établi par ${NDF_ENT.nom} en l'absence de facture officielle.`, 14, fn);
+    doc.text("À joindre à la comptabilité comme pièce justificative pour la transaction bancaire correspondante.", 14, fn + 5);
+    if (extra) doc.text(extra, 14, fn + 10);
+    if (frais > 0) doc.text("Frais bancaires présumés (paiement à l'étranger) : le relevé bancaire officiel est joint en annexe.", 14, fn + (extra ? 15 : 10));
+  }
+  ndfAddAttachmentPages(doc, attachPages);
+
+  const fnSuffix = refSlug ? ndfSlug(reference) : montant.toFixed(2).replace(".", "-") + "eur";
+  doc.save(`${isRef ? "justificatif-remboursement" : "justificatif"}_${ndfSlug(fournisseur).toLowerCase()}_${dateVal}_${fnSuffix}.pdf`);
+
+  if (!isRef) {
+    await ndfSaveFournisseurIfAsked({
+      nom: fournisseur, tva, adresse, paiement, compte: compteSel,
+      ...($ndf("ndf-save-recurrent").checked ? { recurrent: true, categorie: catSel, montant, description } : {})
+    });
+  }
+}
+
+/* ---------- Branchements ---------- */
+$ndf("ndf-date").value = todayIso();
+$ndf("ndf-type").addEventListener("change", ndfSwitchType);
+$ndf("ndf-file").addEventListener("change", ndfLoadFiles);
+$ndf("ndf-fournisseur").addEventListener("input", () => ndfFournisseurPick(false));
+$ndf("ndf-categorie").addEventListener("change", ndfCategorieChange);
+$ndf("ndf-del-fourn").addEventListener("click", ndfDeleteFournisseur);
+$ndf("ndf-btn-generate").addEventListener("click", generateNdfPDF);
+$ndf("ndf-btn-reset").addEventListener("click", ndfReset);
+ndfSwitchType();
 </script>
 </body>
 </html>
