@@ -10,7 +10,7 @@ const SHIPPING_COST = 4.9;
 
 // URL du Worker Cloudflare (paiement Mollie).
 // À remplacer après le déploiement, ex : https://christine-mollie.xxx.workers.dev
-const CHECKOUT_API = "https://REMPLACER-PAR-URL-DU-WORKER";
+const CHECKOUT_API = "https://christine-mollie.formaphil.workers.dev";
 const CART_KEY = "lsgc_cart";
 
 function getCart() {
