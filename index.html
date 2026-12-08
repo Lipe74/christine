@@ -241,51 +241,23 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
 
 <div class="divider"></div>
 
-<!-- AVIS – Exemples à remplacer par les vrais avis de Christine -->
+<!-- AVIS – Alimentés depuis Firestore (gérés dans l'admin, onglet Avis Google) -->
 <div class="section bg-white" id="avis">
   <div class="section-inner">
     <div class="section-label">Avis Clients</div>
     <h2 class="section-title">Ce qu'ils disent de nous</h2>
-    <div class="rating-bar">
-      <div class="rating-score">5.0</div>
+    <div class="rating-bar" id="rating-bar" style="display:none;">
+      <div class="rating-score" id="rating-score">5.0</div>
       <div class="rating-info">
-        <div class="stars">★★★★★</div>
-        <div class="rtxt">Excellent</div>
-        <small>sur Google Reviews</small>
+        <div class="stars" id="rating-stars">★★★★★</div>
+        <div class="rtxt" id="rating-label">Excellent</div>
+        <small id="rating-count">sur Google Reviews</small>
       </div>
     </div>
-    <div class="reviews-grid">
-
-      <div class="review-card">
-        <div class="review-header">
-          <div class="review-avatar">AB</div>
-          <div><div class="review-name">Prénom Nom</div><div class="review-stars">★★★★★</div></div>
-          <div class="review-date">Mai 2026</div>
-        </div>
-        <p class="review-text">"Exemple d'avis à remplacer par un vrai témoignage client."</p>
-      </div>
-
-      <div class="review-card">
-        <div class="review-header">
-          <div class="review-avatar">CD</div>
-          <div><div class="review-name">Prénom Nom</div><div class="review-stars">★★★★★</div></div>
-          <div class="review-date">Avr. 2026</div>
-        </div>
-        <p class="review-text">"Exemple d'avis à remplacer par un vrai témoignage client."</p>
-      </div>
-
-      <div class="review-card">
-        <div class="review-header">
-          <div class="review-avatar">EF</div>
-          <div><div class="review-name">Prénom Nom</div><div class="review-stars">★★★★★</div></div>
-          <div class="review-date">Mars 2026</div>
-        </div>
-        <p class="review-text">"Exemple d'avis à remplacer par un vrai témoignage client."</p>
-      </div>
-
+    <div class="reviews-grid" id="reviews-grid">
+      <p style="text-align:center; color:var(--muted); grid-column:1/-1;">Chargement des avis…</p>
     </div>
-    <!-- Remplacer PLACE_ID par l'ID Google Maps de Christine -->
-    <a href="https://search.google.com/local/reviews?placeid=PLACE_ID" target="_blank" class="btn-more">Voir tous les avis Google ↗</a>
+    <a href="https://g.page/r/Cd5cLj_-zG77EAE/review" target="_blank" rel="noopener" class="btn-more">Voir tous les avis Google ↗</a>
   </div>
 </div>
 
@@ -338,7 +310,7 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
       <a href="boutique.html">Boutique</a>
       <a href="#">Mentions légales</a>
     </div>
-    <div class="footer-copy">© 2026 Le Sans Gluten de Christine · Tous droits réservés · Build 7</div>
+    <div class="footer-copy">© 2026 Le Sans Gluten de Christine · Tous droits réservés · Build 8</div>
     <div style="margin-top:10px"><a href="admin.html" style="display:inline-block;font-size:12px;font-weight:700;color:#64748b;text-decoration:none;border:1.5px solid #f0d5bc;border-radius:20px;padding:6px 14px;background:#fff">🔧 Admin</a></div>
   </div>
 </footer>
@@ -375,6 +347,65 @@ async function handleSubmit(e, successId) {
     btn.disabled = false; btn.textContent = label;
   }
 }
+
+// Avis clients : lus dans Firestore (lecture publique), même source que l'admin
+const AVIS_URL = "https://firestore.googleapis.com/v1/projects/phil-mobile/databases/(default)/documents/christine/avis/items";
+function avisInitials(name) {
+  const parts = String(name || "?").trim().split(/\s+/);
+  return ((parts[0] || "?")[0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+function avisDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const t = d.toLocaleDateString("fr-BE", { year: "numeric", month: "long" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+async function loadAvis() {
+  const grid = document.getElementById("reviews-grid");
+  try {
+    const list = [];
+    let pageToken = "";
+    for (let page = 0; page < 5; page++) {
+      const res = await fetch(AVIS_URL + "?pageSize=300" + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : ""));
+      if (!res.ok) throw new Error("Firestore " + res.status);
+      const data = await res.json();
+      (data.documents || []).forEach(doc => {
+        const f = doc.fields || {};
+        const val = k => f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : (f[k].integerValue !== undefined ? Number(f[k].integerValue) : f[k].doubleValue)) : undefined;
+        const rating = Math.min(5, Math.max(1, Math.round(Number(val("rating")) || 5)));
+        list.push({ name: val("name") || "", date: val("date") || "", rating, text: val("text") || "" });
+      });
+      pageToken = data.nextPageToken || "";
+      if (!pageToken) break;
+    }
+    list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    grid.innerHTML = "";
+    if (list.length === 0) {
+      grid.innerHTML = '<p style="text-align:center; color:var(--muted); grid-column:1/-1;">Les premiers avis arrivent bientôt.</p>';
+      return;
+    }
+    const avg = list.reduce((s, r) => s + r.rating, 0) / list.length;
+    document.getElementById("rating-score").textContent = avg.toFixed(1);
+    document.getElementById("rating-stars").textContent = "★".repeat(Math.round(avg)) + "☆".repeat(5 - Math.round(avg));
+    document.getElementById("rating-label").textContent = avg >= 4.5 ? "Excellent" : (avg >= 4 ? "Très bien" : "Bien");
+    document.getElementById("rating-count").textContent = list.length + " avis sur Google Reviews";
+    document.getElementById("rating-bar").style.display = "flex";
+    list.slice(0, 9).forEach(r => {
+      const card = document.createElement("div");
+      card.className = "review-card";
+      card.innerHTML = '<div class="review-header"><div class="review-avatar"></div><div><div class="review-name"></div><div class="review-stars"></div></div><div class="review-date"></div></div><p class="review-text"></p>';
+      card.querySelector(".review-avatar").textContent = avisInitials(r.name);
+      card.querySelector(".review-name").textContent = r.name;
+      card.querySelector(".review-stars").textContent = "★".repeat(r.rating) + "☆".repeat(5 - r.rating);
+      card.querySelector(".review-date").textContent = avisDate(r.date);
+      card.querySelector(".review-text").textContent = "\u201C" + r.text + "\u201D";
+      grid.appendChild(card);
+    });
+  } catch (e) {
+    grid.innerHTML = '<p style="text-align:center; color:var(--muted); grid-column:1/-1;">Les avis sont momentanément indisponibles.</p>';
+  }
+}
+loadAvis();
 </script>
 </body>
 </html>
