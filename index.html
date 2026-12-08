@@ -297,8 +297,7 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
   <h2 class="section-title">Une question ? Écrivez-nous !</h2>
   <div class="forms-inner">
     <div class="form-card">
-      <!-- Remplacer FORMSPREE_ID par l'ID Formspree du client -->
-      <form action="https://formspree.io/f/FORMSPREE_ID" method="POST" onsubmit="handleSubmit(event,'success-contact')">
+      <form id="contact-form" onsubmit="handleSubmit(event,'success-contact')">
         <div class="form-row">
           <div class="form-group"><label>Prénom *</label><input type="text" name="prenom" required placeholder="Philippe"></div>
           <div class="form-group"><label>Nom *</label><input type="text" name="nom" required placeholder="Dupont"></div>
@@ -315,10 +314,10 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
           </select>
         </div>
         <div class="form-group"><label>Votre message</label><textarea name="message" placeholder="Comment pouvons-nous vous aider ?"></textarea></div>
-        <input type="hidden" name="_subject" value="📋 Nouvelle demande – Le Sans Gluten de Christine">
-        <input type="hidden" name="_language" value="fr">
+        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <button type="submit" class="btn-submit">✅ Envoyer ma demande</button>
         <div id="success-contact" class="form-success">✅ Merci ! Nous vous recontactons très vite.</div>
+        <div id="error-contact" style="display:none;margin-top:12px;font-size:13px;font-weight:700;color:#991b1b;background:#fee2e2;padding:10px 12px;border-radius:10px"></div>
       </form>
     </div>
   </div>
@@ -339,7 +338,7 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
       <a href="boutique.html">Boutique</a>
       <a href="#">Mentions légales</a>
     </div>
-    <div class="footer-copy">© 2026 Le Sans Gluten de Christine · Tous droits réservés · Build 6</div>
+    <div class="footer-copy">© 2026 Le Sans Gluten de Christine · Tous droits réservés · Build 7</div>
     <div style="margin-top:10px"><a href="admin.html" style="display:inline-block;font-size:12px;font-weight:700;color:#64748b;text-decoration:none;border:1.5px solid #f0d5bc;border-radius:20px;padding:6px 14px;background:#fff">🔧 Admin</a></div>
   </div>
 </footer>
@@ -348,10 +347,33 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
 function toggleMenu() {
   document.getElementById('mobileMenu').classList.toggle('open');
 }
-function handleSubmit(e, successId) {
+// Le formulaire part vers le Worker (mail via Resend). Un message d'erreur clair est affiché en cas d'échec.
+const CONTACT_API = "https://christine-mollie.formaphil.workers.dev/contact";
+async function handleSubmit(e, successId) {
   e.preventDefault();
-  fetch(e.target.action, { method:'POST', body:new FormData(e.target), headers:{'Accept':'application/json'} })
-    .then(r => { if(r.ok) { e.target.reset(); document.getElementById(successId).style.display='block'; } });
+  const form = e.target;
+  const btn = form.querySelector('button[type="submit"]');
+  const ok = document.getElementById(successId);
+  const err = document.getElementById('error-contact');
+  ok.style.display = 'none'; err.style.display = 'none';
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Envoi en cours…';
+  try {
+    const res = await fetch(CONTACT_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Erreur ' + res.status);
+    form.reset();
+    ok.style.display = 'block';
+  } catch (ex) {
+    err.textContent = "Votre message n'a pas pu être envoyé : " + ex.message + " Vous pouvez aussi écrire à infos@lesansglutendechristine.be.";
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
 }
 </script>
 </body>
