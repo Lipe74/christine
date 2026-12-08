@@ -162,7 +162,7 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
 <!-- HEADER -->
 <div class="shop-header">
   <h1>Notre boutique</h1>
-  <p>Cookies, sablés et biscuits sans gluten, préparés avec soin. Livraison en Belgique et en France, dégressive et gratuite dès 30 € d'achat. Retrait gratuit possible. Un paquet mystère offert dès 10 paquets 🎁</p>
+  <p id="shop-header-text">Cookies, sablés et biscuits sans gluten, préparés avec soin. Livraison en Belgique et en France, dégressive et gratuite dès 30 € d'achat. Retrait gratuit possible. Un paquet mystère offert dès 10 paquets 🎁</p>
 </div>
 
 <!-- FILTERS -->
@@ -187,7 +187,7 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
   <div class="address-form" id="address-form" style="display:none;">
     <div class="delivery-choice">
       <label class="delivery-opt"><input type="radio" name="delivery" value="ship" checked onchange="setDeliveryMode('ship')"><span>📦 Livraison Mondial Relay (Belgique / France)</span></label>
-      <label class="delivery-opt"><input type="radio" name="delivery" value="pickup" onchange="setDeliveryMode('pickup')"><span>🏪 Retrait chez Christine <b>(gratuit)</b></span></label>
+      <label class="delivery-opt delivery-opt-pickup"><input type="radio" name="delivery" value="pickup" onchange="setDeliveryMode('pickup')"><span>🏪 Retrait chez Christine <b>(gratuit)</b></span></label>
     </div>
     <h3 id="address-title">📦 Adresse de livraison</h3>
     <input type="text" id="addr-name" placeholder="Nom et prénom" required>
@@ -215,7 +215,7 @@ footer { background: var(--color-light); border-top: 2px solid var(--color-borde
 </div>
 
 <footer>
-  <div class="footer-copy">© 2026 Le Sans Gluten de Christine · Tous droits réservés · Build 5</div>
+  <div class="footer-copy">© 2026 Le Sans Gluten de Christine · Tous droits réservés · Build 6</div>
 </footer>
 
 <script src="js/cart.js"></script>
@@ -346,6 +346,18 @@ document.addEventListener("click", e => {
     if (product && product.stock) addToCart(product);
   }
 });
+
+// Texte d'en-tête construit depuis les réglages de l'admin (livraison offerte dès X €, retrait, paquet mystère)
+window.onShopConfig = function (c) {
+  const free = freeShippingThreshold();
+  const fmtE = n => String(n).replace(".", ",");
+  let t = "Cookies, sablés et biscuits sans gluten, préparés avec soin. Livraison en Belgique et en France";
+  t += free !== null ? ", dégressive et offerte dès " + fmtE(free) + " € d'achat." : ".";
+  if (c.pickupEnabled) t += " Retrait gratuit possible.";
+  if (c.giftEnabled) t += " Un paquet mystère offert dès " + c.giftEvery + " paquets 🎁";
+  const el = document.getElementById("shop-header-text");
+  if (el) el.textContent = t;
+};
 
 loadProducts();
 </script>

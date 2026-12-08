@@ -84,7 +84,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 .form-check { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .form-check input { width: auto; }
 .form-actions { display: flex; gap: 10px; margin-top: 4px; }
-.img-preview { width: 90px; height: 90px; object-fit: contain; background: var(--color-light); border-radius: 10px; margin-bottom: 8px; border: 1.5px solid var(--color-border); }
+.img-preview { width: 160px; height: 120px; object-fit: contain; background: var(--color-light); border-radius: 10px; margin-bottom: 8px; border: 1.5px solid var(--color-border); }
 .upload-progress { font-size: 12px; color: var(--color-main); font-weight: 700; margin-top: 6px; display: none; }
 
 /* LISTES */
@@ -124,6 +124,23 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 .ndf-save-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ndf-save-row label { margin: 0; font-size: 12.5px; font-weight: 600; }
 .ndf-save-row input[type=checkbox] { width: auto; }
+/* LIVRAISON / COMMANDES */
+.cfg-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 10px; }
+.cfg-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.cfg-preview { font-size: 13px; font-weight: 700; background: var(--color-light); color: var(--color-dark); padding: 10px 12px; border-radius: 10px; margin-top: 10px; }
+.order-row { background: var(--white); border: 1.5px solid var(--color-border); border-radius: 12px; padding: 14px 16px; }
+.order-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.order-ref { font-size: 14px; font-weight: 900; }
+.order-total { font-size: 14px; font-weight: 900; color: var(--color-main); }
+.order-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.order-items { font-size: 13px; margin: 8px 0; padding-left: 18px; }
+.order-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.order-actions select { padding: 8px 10px; border: 1.5px solid var(--color-border); border-radius: 9px; font-family: 'Nunito', sans-serif; font-size: 13px; background: var(--bg); }
+.order-actions a { text-decoration: none; display: inline-block; }
+.order-warn { font-size: 12px; font-weight: 700; color: #92400e; background: #fef3c7; padding: 6px 10px; border-radius: 8px; margin-top: 8px; }
+.logo-opts { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+.logo-opts label { font-size: 12.5px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+.logo-opts input { width: auto; }
 .hello { font-size: 13px; font-weight: 800; color: var(--dark); margin-left: auto; margin-right: 10px; }
 </style>
 </head>
@@ -134,7 +151,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
   <div class="login-card">
     <img src="images/logo.png" alt="Le Sans Gluten de Christine">
     <h1>Espace admin</h1>
-    <p>Le Sans Gluten de Christine · Build 5</p>
+    <p>Le Sans Gluten de Christine · Build 6</p>
     <input type="email" id="login-email" placeholder="Email" autocomplete="username">
     <input type="password" id="login-password" placeholder="Mot de passe" autocomplete="current-password">
     <button onclick="doLogin()">Se connecter</button>
@@ -146,7 +163,7 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 <div class="dashboard" id="dashboard">
   <nav class="admin-nav">
     <div class="admin-nav-inner">
-      <span class="admin-title">🔧 Admin – Le Sans Gluten de Christine <small style="font-size:11px;font-weight:700;color:var(--muted);margin-left:6px;">Build 5</small></span>
+      <span class="admin-title">🔧 Admin – Le Sans Gluten de Christine <small style="font-size:11px;font-weight:700;color:var(--muted);margin-left:6px;">Build 6</small></span>
       <span class="hello" id="admin-hello"></span>
       <button class="logout-btn" onclick="doLogout()">Déconnexion</button>
     </div>
@@ -156,6 +173,8 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
     <button class="tab-btn active" id="tab-btn-produits" onclick="switchTab('produits')">🍪 Produits</button>
     <button class="tab-btn" id="tab-btn-avis" onclick="switchTab('avis')">⭐ Avis Google</button>
     <button class="tab-btn" id="tab-btn-notedfrais" onclick="switchTab('notedfrais')">🧾 Note de frais</button>
+    <button class="tab-btn" id="tab-btn-commandes" onclick="switchTab('commandes')">📦 Commandes</button>
+    <button class="tab-btn" id="tab-btn-livraison" onclick="switchTab('livraison')">🚚 Livraison</button>
   </div>
 
   <!-- PANEL PRODUITS -->
@@ -175,6 +194,11 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
         <label>Photo</label>
         <img class="img-preview" id="product-img-preview" src="images/placeholder-product.svg" alt="">
         <input type="file" id="product-photo" accept="image/*" onchange="previewProductPhoto(event)">
+        <div class="logo-opts">
+          <label><input type="checkbox" id="photo-logo" checked> Ajouter le logo sur la photo</label>
+          <label><input type="checkbox" id="photo-crop" checked> Recadrer en 4:3 (format de la boutique)</label>
+        </div>
+        <div class="cfg-hint">La photo d'origine (sans logo) est conservée séparément. L'aperçu ci-dessus montre le résultat final.</div>
         <div class="upload-progress" id="upload-progress">Envoi de la photo…</div>
       </div>
       <div class="form-group"><label>Nom du produit *</label><input type="text" id="product-name" placeholder="Ex : Sablés au beurre sans gluten"></div>
@@ -228,6 +252,50 @@ button { font-family: 'Nunito', sans-serif; cursor: pointer; }
 
     <div class="item-list" id="reviews-list">
       <div class="empty-state">Chargement des avis…</div>
+    </div>
+  </div>
+
+  <!-- PANEL COMMANDES -->
+  <div class="tab-panel" id="panel-commandes">
+    <div class="panel-header">
+      <h2>Commandes en ligne</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <select id="orders-filter" class="btn-secondary" style="padding:10px 12px;">
+          <option value="actives">À suivre</option>
+          <option value="toutes">Toutes</option>
+        </select>
+        <button class="btn-secondary" id="orders-refresh">🔄 Actualiser</button>
+      </div>
+    </div>
+    <p class="ndf-intro">Commandes payées via Mollie. Changez le statut, puis cliquez sur « Écrire au client » : votre messagerie s'ouvre avec le texte déjà rédigé, il ne reste qu'à envoyer. Pour une commande annulée déjà payée, le remboursement se fait dans Mollie.</p>
+    <div class="item-list" id="orders-list"><div class="empty-state">Chargement des commandes…</div></div>
+  </div>
+
+  <!-- PANEL LIVRAISON -->
+  <div class="tab-panel" id="panel-livraison">
+    <div class="panel-header"><h2>Livraison et paquet mystère</h2></div>
+    <div class="form-card ndf">
+      <h3>Tarifs de livraison Mondial Relay</h3>
+      <p class="cfg-hint" style="margin-bottom:12px">Chaque ligne : à partir de quel montant de produits (€) le tarif s'applique. Mettez 0 € de frais pour la livraison offerte. La première ligne commence toujours à 0 €.</p>
+      <div id="ship-tiers"></div>
+      <button type="button" class="btn-secondary btn-small" id="ship-add-tier">+ Ajouter un palier</button>
+      <div class="cfg-preview" id="ship-preview"></div>
+    </div>
+    <div class="form-card ndf">
+      <h3>Retrait chez Christine</h3>
+      <div class="form-check" style="margin-bottom:0"><input type="checkbox" id="cfg-pickup" checked><label for="cfg-pickup">Proposer le retrait gratuit chez Christine</label></div>
+    </div>
+    <div class="form-card ndf">
+      <h3>Paquet mystère offert</h3>
+      <div class="form-check"><input type="checkbox" id="cfg-gift" checked><label for="cfg-gift">Offrir un paquet mystère</label></div>
+      <div class="form-group" style="margin-bottom:0"><label>Un paquet mystère offert tous les … paquets achetés</label><input type="number" id="cfg-gift-every" min="1" step="1" value="10" style="max-width:140px"></div>
+    </div>
+    <div class="form-card ndf">
+      <div class="form-actions">
+        <button class="btn-primary" id="ship-save">💾 Enregistrer</button>
+        <button class="btn-secondary" id="ship-reset" type="button">↩️ Valeurs d'origine</button>
+        <span class="ndf-status" id="ship-status"></span>
+      </div>
     </div>
   </div>
 
@@ -423,6 +491,8 @@ auth.onAuthStateChanged(user => {
     loadProducts();
     loadReviews();
     ndfLoadFournisseurs();
+    shipLoad();
+    ordersLoad();
   } else {
     document.getElementById("login-screen").style.display = "flex";
     document.getElementById("dashboard").style.display = "none";
@@ -451,6 +521,7 @@ function showToast(msg) {
    ============================================ */
 let productPhotoFile = null;
 let currentProductImageUrl = "";
+let currentProductOriginalUrl = "";
 
 function openProductForm() {
   document.getElementById("product-form-title").textContent = "Nouveau produit";
@@ -467,6 +538,7 @@ function openProductForm() {
   document.getElementById("product-photo").value = "";
   productPhotoFile = null;
   currentProductImageUrl = "";
+  currentProductOriginalUrl = "";
   document.getElementById("product-form-card").classList.add("open");
   document.getElementById("product-form-card").scrollIntoView({ behavior: "smooth", block: "center" });
 }
@@ -475,11 +547,88 @@ function closeProductForm() {
   document.getElementById("product-form-card").classList.remove("open");
 }
 
+/* ---------- Logo automatique sur les photos ---------- */
+// Réglages du logo (modifier ici pour ajuster la taille ou la position sur toutes les futures photos)
+const PHOTO_WIDTH = 1200;       // largeur finale de la photo (px)
+const PHOTO_RATIO = 3 / 4;      // hauteur / largeur du recadrage (4:3 comme la boutique)
+const LOGO_SIZE = 0.16;         // diamètre du logo = 16 % de la largeur de la photo
+const LOGO_MARGIN = 0.03;       // marge haut / droite = 3 % de la largeur
+const LOGO_URL = "images/logo.png";
+
+function loadImageFromBlob(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Image illisible")); };
+    img.src = url;
+  });
+}
+
+function loadImageFromUrl(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Logo introuvable (" + url + ")"));
+    img.src = url;
+  });
+}
+
+// Renvoie un Blob JPEG : photo recadrée (option) + logo rond en haut à droite (option), même taille partout
+async function buildProductPhoto(file, withLogo, crop) {
+  const img = await loadImageFromBlob(file);
+  const sw = img.naturalWidth, sh = img.naturalHeight;
+  let sx = 0, sy = 0, cw = sw, ch = sh;
+  if (crop) {
+    if (sh / sw > PHOTO_RATIO) { ch = Math.round(sw * PHOTO_RATIO); sy = Math.round((sh - ch) / 2); }
+    else { cw = Math.round(sh / PHOTO_RATIO); sx = Math.round((sw - cw) / 2); }
+  }
+  const W = Math.min(PHOTO_WIDTH, cw);
+  const H = Math.round(W * ch / cw);
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, sx, sy, cw, ch, 0, 0, W, H);
+  if (withLogo) {
+    const logo = await loadImageFromUrl(LOGO_URL);
+    const d = Math.round(W * LOGO_SIZE);
+    const m = Math.round(W * LOGO_MARGIN);
+    const x = W - m - d, y = m;
+    const ring = Math.max(2, Math.round(d * 0.04));
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = Math.round(d * 0.08);
+    ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2 - ring, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(logo, x + ring, y + ring, d - 2 * ring, d - 2 * ring);
+    ctx.restore();
+  }
+  return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("Export image impossible")), "image/jpeg", 0.88));
+}
+
+let photoPreviewUrl = "";
+let photoPreviewSeq = 0;
+async function refreshPhotoPreview() {
+  if (!productPhotoFile) return;
+  const seq = ++photoPreviewSeq;
+  try {
+    const blob = await buildProductPhoto(productPhotoFile, document.getElementById("photo-logo").checked, document.getElementById("photo-crop").checked);
+    if (seq !== photoPreviewSeq) return;
+    if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    photoPreviewUrl = URL.createObjectURL(blob);
+    document.getElementById("product-img-preview").src = photoPreviewUrl;
+  } catch (err) {
+    showToast("❌ " + err.message);
+  }
+}
+
 function previewProductPhoto(e) {
   const file = e.target.files[0];
   if (!file) return;
   productPhotoFile = file;
-  document.getElementById("product-img-preview").src = URL.createObjectURL(file);
+  refreshPhotoPreview();
 }
 
 function editProduct(id, p) {
@@ -497,6 +646,7 @@ function editProduct(id, p) {
   document.getElementById("product-photo").value = "";
   productPhotoFile = null;
   currentProductImageUrl = p.image || "";
+  currentProductOriginalUrl = p.imageOriginal || "";
   document.getElementById("product-form-card").classList.add("open");
   document.getElementById("product-form-card").scrollIntoView({ behavior: "smooth", block: "center" });
 }
@@ -518,21 +668,32 @@ async function saveProduct() {
   }
 
   let imageUrl = currentProductImageUrl;
+  let originalUrl = currentProductOriginalUrl;
+  const progress = document.getElementById("upload-progress");
 
   try {
     if (productPhotoFile) {
-      const progress = document.getElementById("upload-progress");
       progress.style.display = "block";
-      const path = `christine/produits/${Date.now()}_${productPhotoFile.name}`;
-      const ref = storage.ref(path);
-      await ref.put(productPhotoFile);
+      const stamp = Date.now();
+      const withLogo = document.getElementById("photo-logo").checked;
+      const crop = document.getElementById("photo-crop").checked;
+      // Photo finale (recadrée + logo) et photo d'origine conservée à part
+      const finalBlob = await buildProductPhoto(productPhotoFile, withLogo, crop);
+      const ref = storage.ref(`christine/produits/${stamp}.jpg`);
+      await ref.put(finalBlob, { contentType: "image/jpeg" });
       imageUrl = await ref.getDownloadURL();
+      if (productPhotoFile.size < 10 * 1024 * 1024) {
+        const refOrig = storage.ref(`christine/produits/${stamp}-original.jpg`);
+        await refOrig.put(productPhotoFile, { contentType: productPhotoFile.type || "image/jpeg" });
+        originalUrl = await refOrig.getDownloadURL();
+      }
       progress.style.display = "none";
     }
 
     const data = {
       name, category, price, description, ingredients, stock, online, pieces,
-      image: imageUrl || "images/placeholder-product.svg"
+      image: imageUrl || "images/placeholder-product.svg",
+      imageOriginal: originalUrl || ""
     };
 
     if (editId) {
@@ -548,6 +709,7 @@ async function saveProduct() {
     loadProducts();
   } catch (err) {
     console.error(err);
+    progress.style.display = "none";
     showToast("❌ Erreur : " + err.message);
   }
 }
@@ -765,6 +927,269 @@ function formatDate(iso) {
   const d = new Date(iso);
   return d.toLocaleDateString("fr-BE", { year: "numeric", month: "long" });
 }
+
+/* ============================================
+   LIVRAISON ET PAQUET MYSTÈRE (réglages)
+   ============================================ */
+const SHIP_DEFAULT = {
+  tiers: [{ min: 0, cost: 4.9 }, { min: 10, cost: 3.9 }, { min: 20, cost: 2.9 }, { min: 30, cost: 0 }],
+  pickupEnabled: true, giftEnabled: true, giftEvery: 10
+};
+const SHIP_DOC = () => db.collection("christine").doc("livraison");
+const fmtEur = n => String(Number(n).toFixed(2)).replace(".", ",");
+
+function shipRenderTiers(tiers) {
+  const box = document.getElementById("ship-tiers");
+  box.innerHTML = "";
+  tiers.forEach((t, i) => {
+    const row = document.createElement("div");
+    row.className = "cfg-row";
+    row.innerHTML = `
+      <div class="form-group" style="margin:0"><label>Dès (€ de produits)</label><input type="number" class="tier-min" min="0" step="0.5"></div>
+      <div class="form-group" style="margin:0"><label>Frais de livraison (€)</label><input type="number" class="tier-cost" min="0" step="0.10"></div>
+      <button type="button" class="icon-btn delete" aria-label="Supprimer">🗑️</button>`;
+    const min = row.querySelector(".tier-min");
+    min.value = t.min;
+    if (i === 0) { min.value = 0; min.disabled = true; }
+    row.querySelector(".tier-cost").value = t.cost;
+    row.querySelector("button").addEventListener("click", () => {
+      const cur = shipReadTiers(false);
+      cur.splice(i, 1);
+      shipRenderTiers(cur.length ? cur : SHIP_DEFAULT.tiers);
+      shipUpdatePreview();
+    });
+    row.querySelectorAll("input").forEach(inp => inp.addEventListener("input", shipUpdatePreview));
+    box.appendChild(row);
+  });
+  shipUpdatePreview();
+}
+
+// Lit les paliers du formulaire (validate=true : renvoie null si une valeur est invalide)
+function shipReadTiers(validate) {
+  const rows = [...document.querySelectorAll("#ship-tiers .cfg-row")];
+  const tiers = rows.map((r, i) => ({
+    min: i === 0 ? 0 : parseFloat(r.querySelector(".tier-min").value),
+    cost: parseFloat(r.querySelector(".tier-cost").value)
+  }));
+  if (!validate) return tiers.map(t => ({ min: isNaN(t.min) ? 0 : t.min, cost: isNaN(t.cost) ? 0 : t.cost }));
+  if (tiers.some(t => isNaN(t.min) || isNaN(t.cost) || t.min < 0 || t.cost < 0)) return null;
+  tiers.sort((a, b) => a.min - b.min);
+  tiers[0].min = 0;
+  return tiers;
+}
+
+function shipUpdatePreview() {
+  const tiers = shipReadTiers(false).sort((a, b) => a.min - b.min);
+  const free = tiers.find(t => t.cost === 0 && t.min > 0);
+  document.getElementById("ship-preview").textContent = free
+    ? "Message affiché aux clients : « Livraison offerte dès " + fmtEur(free.min).replace(",00", "") + " € d'achat »"
+    : "Aucun palier gratuit : aucun message « Livraison offerte » ne sera affiché.";
+}
+
+function shipFillForm(c) {
+  shipRenderTiers(c.tiers);
+  document.getElementById("cfg-pickup").checked = c.pickupEnabled;
+  document.getElementById("cfg-gift").checked = c.giftEnabled;
+  document.getElementById("cfg-gift-every").value = c.giftEvery;
+}
+
+async function shipLoad() {
+  try {
+    const snap = await SHIP_DOC().get();
+    const d = snap.exists ? snap.data() : {};
+    shipFillForm({
+      tiers: Array.isArray(d.tiers) && d.tiers.length ? d.tiers : SHIP_DEFAULT.tiers,
+      pickupEnabled: d.pickupEnabled !== false,
+      giftEnabled: d.giftEnabled !== false,
+      giftEvery: d.giftEvery >= 1 ? d.giftEvery : SHIP_DEFAULT.giftEvery
+    });
+  } catch (err) {
+    shipFillForm(SHIP_DEFAULT);
+    document.getElementById("ship-status").textContent = "⚠️ Réglages non chargés (" + err.message + ")";
+  }
+}
+
+async function shipSave() {
+  const tiers = shipReadTiers(true);
+  const every = parseInt(document.getElementById("cfg-gift-every").value, 10);
+  if (!tiers) { showToast("⚠️ Vérifiez les montants des paliers"); return; }
+  if (new Set(tiers.map(t => t.min)).size !== tiers.length) { showToast("⚠️ Deux paliers ont le même montant de départ"); return; }
+  if (!(every >= 1)) { showToast("⚠️ Le paquet mystère doit être offert tous les 1 paquet ou plus"); return; }
+  try {
+    await SHIP_DOC().set({
+      tiers,
+      pickupEnabled: document.getElementById("cfg-pickup").checked,
+      giftEnabled: document.getElementById("cfg-gift").checked,
+      giftEvery: every,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    shipRenderTiers(tiers);
+    document.getElementById("ship-status").textContent = "✅ Enregistré : actif immédiatement sur le site";
+    showToast("✅ Réglages enregistrés");
+  } catch (err) {
+    showToast("❌ Erreur : " + err.message);
+  }
+}
+
+document.getElementById("ship-add-tier").addEventListener("click", () => {
+  const cur = shipReadTiers(false);
+  const last = cur[cur.length - 1];
+  cur.push({ min: last ? last.min + 10 : 10, cost: 0 });
+  shipRenderTiers(cur);
+});
+document.getElementById("ship-save").addEventListener("click", shipSave);
+document.getElementById("ship-reset").addEventListener("click", () => {
+  if (confirm("Remettre les valeurs d'origine dans le formulaire ? (Rien n'est enregistré tant que vous ne cliquez pas sur Enregistrer.)")) shipFillForm(SHIP_DEFAULT);
+});
+document.getElementById("photo-logo").addEventListener("change", refreshPhotoPreview);
+document.getElementById("photo-crop").addEventListener("change", refreshPhotoPreview);
+
+/* ============================================
+   COMMANDES EN LIGNE
+   ============================================ */
+const ORDERS_API = "https://christine-mollie.formaphil.workers.dev";
+const ORDER_STATUSES = ["validee", "preparation", "prete", "terminee", "annulee"];
+let ORDERS = [];
+let ORDER_STATUS_MAP = {};
+
+function orderStatusLabel(st, mode) {
+  const pickup = mode === "retrait";
+  return {
+    validee: "✅ Validée",
+    preparation: "👩‍🍳 En préparation",
+    prete: pickup ? "🛍️ Prête à retirer" : "📮 Expédiée",
+    terminee: pickup ? "🏁 Retirée" : "🏁 Reçue",
+    annulee: "❌ Annulée"
+  }[st];
+}
+
+// Texte du mail de suivi selon le statut et le mode (retrait / livraison)
+function orderMail(o, st) {
+  const pickup = o.mode === "retrait";
+  const first = (o.name || "").split(/\s+/)[0] || "";
+  const items = o.items.map(l => "- " + l).join("\n");
+  const sign = "\n\nÀ bientôt,\nChristine\nLe Sans Gluten de Christine\nlesansglutendechristine.be";
+  const hello = "Bonjour " + first + ",\n\n";
+  const refl = "Commande " + o.orderRef;
+  let subject = "", body = "";
+  if (st === "validee") {
+    subject = "Votre commande " + o.orderRef + " est validée";
+    body = hello + "Votre commande est bien validée, merci !\n\n" + items + "\n\nTotal payé : " + fmtEur(o.total) + " €" +
+      (pickup ? "\n\nJe vous contacte pour convenir ensemble des horaires de retrait." : "\n\nElle sera expédiée via Mondial Relay à l'adresse : " + o.address + ".") + sign;
+  } else if (st === "preparation") {
+    subject = "Votre commande " + o.orderRef + " est en préparation";
+    body = hello + "Je prépare votre commande avec soin.\n\n" + items + "\n\n" +
+      (pickup ? "Je vous préviens dès qu'elle est prête à être retirée." : "Je vous préviens dès qu'elle est expédiée.") + sign;
+  } else if (st === "prete") {
+    subject = pickup ? "Votre commande " + o.orderRef + " est prête" : "Votre commande " + o.orderRef + " est expédiée";
+    body = hello + (pickup
+      ? "Votre commande est prête ! Vous pouvez venir la retirer chez moi (Rue du centre 47, 4122 Neupré). Dites-moi quel jour et quelle heure vous conviennent."
+      : "Votre commande vient d'être expédiée via Mondial Relay à l'adresse : " + o.address + ". Vous recevrez un message de Mondial Relay dès qu'elle sera disponible.") + sign;
+  } else if (st === "terminee") {
+    subject = "Merci pour votre commande " + o.orderRef;
+    body = hello + (pickup ? "Merci d'être passé(e) chercher votre commande !" : "Votre commande est bien arrivée, merci de votre confiance !") +
+      " J'espère que vous vous régalerez. N'hésitez pas à me dire ce que vous en pensez, et un avis Google me ferait très plaisir." + sign;
+  } else {
+    subject = "Annulation de votre commande " + o.orderRef;
+    body = hello + "Je suis désolée, je dois annuler votre commande " + o.orderRef + ".\n\nVotre paiement de " + fmtEur(o.total) +
+      " € vous sera remboursé intégralement par le même moyen de paiement dans les prochains jours." + sign;
+  }
+  return "mailto:" + encodeURIComponent(o.email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+}
+
+async function ordersLoad() {
+  const list = document.getElementById("orders-list");
+  list.innerHTML = '<div class="empty-state">Chargement des commandes…</div>';
+  try {
+    const user = auth.currentUser;
+    if (!user) return;
+    const token = await user.getIdToken();
+    const [res, snap] = await Promise.all([
+      fetch(ORDERS_API + "/orders", { headers: { Authorization: "Bearer " + token } }),
+      db.collection("christine").doc("commandes").collection("items").get()
+    ]);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Erreur " + res.status);
+    ORDER_STATUS_MAP = {};
+    snap.forEach(d => { ORDER_STATUS_MAP[d.id] = d.data().status; });
+    ORDERS = (data.orders || []).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    ordersRender();
+  } catch (err) {
+    list.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "empty-state";
+    box.textContent = "❌ Commandes indisponibles : " + err.message + " (le Worker est-il à jour ?)";
+    list.appendChild(box);
+  }
+}
+
+function ordersRender() {
+  const list = document.getElementById("orders-list");
+  const onlyActive = document.getElementById("orders-filter").value === "actives";
+  list.innerHTML = "";
+  const shown = ORDERS.filter(o => {
+    const st = ORDER_STATUS_MAP[o.id] || "validee";
+    return !onlyActive || (st !== "terminee" && st !== "annulee");
+  });
+  if (shown.length === 0) {
+    list.innerHTML = '<div class="empty-state">Aucune commande à afficher.</div>';
+    return;
+  }
+  shown.forEach(o => {
+    const st = ORDER_STATUS_MAP[o.id] || "validee";
+    const row = document.createElement("div");
+    row.className = "order-row";
+    row.innerHTML = `
+      <div class="order-head"><span class="order-ref"></span><span class="order-total"></span></div>
+      <div class="order-meta"></div>
+      <ul class="order-items"></ul>
+      <div class="order-actions"><select></select><a class="btn-primary btn-small" target="_blank" rel="noopener">✉️ Écrire au client</a></div>`;
+    row.querySelector(".order-ref").textContent = o.orderRef + " · " + o.name;
+    row.querySelector(".order-total").textContent = fmtEur(o.total) + " €";
+    const d = new Date(o.createdAt);
+    row.querySelector(".order-meta").textContent = d.toLocaleString("fr-BE", { dateStyle: "short", timeStyle: "short" }) + " · " +
+      (o.mode === "retrait" ? "Retrait chez Christine" : "Livraison : " + o.address) + " · " + o.email;
+    const ul = row.querySelector(".order-items");
+    o.items.forEach(l => { const li = document.createElement("li"); li.textContent = l; ul.appendChild(li); });
+    if (o.gifts > 0) { const li = document.createElement("li"); li.textContent = o.gifts + "x Paquet mystère offert 🎁"; ul.appendChild(li); }
+    const sel = row.querySelector("select");
+    ORDER_STATUSES.forEach(k => {
+      const opt = document.createElement("option");
+      opt.value = k; opt.textContent = orderStatusLabel(k, o.mode); opt.selected = (k === st);
+      sel.appendChild(opt);
+    });
+    const link = row.querySelector("a");
+    link.href = orderMail(o, st);
+    sel.addEventListener("change", async () => {
+      try {
+        await db.collection("christine").doc("commandes").collection("items").doc(o.id).set({
+          status: sel.value, orderRef: o.orderRef, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        ORDER_STATUS_MAP[o.id] = sel.value;
+        showToast("✅ Statut mis à jour");
+        ordersRender();
+      } catch (err) {
+        showToast("❌ Erreur : " + err.message);
+        sel.value = st;
+      }
+    });
+    if (st === "annulee" && o.refunded < o.total) {
+      const w = document.createElement("div");
+      w.className = "order-warn";
+      w.textContent = "⚠️ Commande annulée et payée : pensez à rembourser le client dans Mollie.";
+      row.appendChild(w);
+    } else if (o.refunded > 0) {
+      const w = document.createElement("div");
+      w.className = "order-meta";
+      w.textContent = "Remboursé : " + fmtEur(o.refunded) + " €";
+      row.appendChild(w);
+    }
+    list.appendChild(row);
+  });
+}
+
+document.getElementById("orders-refresh").addEventListener("click", ordersLoad);
+document.getElementById("orders-filter").addEventListener("change", ordersRender);
 
 /* ============================================
    NOTE DE FRAIS (justificatifs PDF)
